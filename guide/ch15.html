@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第十五章 ClipCap（图生文） · 教材讲解</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-ch" data-ch="ch15">
+
+<header class="topbar">
+  <a class="brand" href="index.html">
+    <span class="brand-seal" aria-hidden="true">讲</span>
+    <span class="brand-name">教材讲解</span>
+    <span class="brand-sub">第十五章</span>
+  </a>
+  <nav class="top-nav">
+    <a href="index.html">目录</a>
+    <a href="ch14.html">第十四章</a>
+    <a class="is-on" href="ch15.html">第十五章</a>
+    <a href="ch16.html">第十六章</a>
+  </nav>
+  <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+</header>
+
+<aside class="rail" aria-label="本章小节">
+  <p class="rail-k">CHAPTER 15</p>
+  <ol>
+    <li><a href="#intro"><b>0</b> 先抓直觉</a></li>
+    <li><a href="#how"><b>15.1</b> 工作原理</a></li>
+    <li><a href="#train"><b>15.2</b> 训练与推理</a></li>
+    <li><a href="#recap"><b>→</b> 合上这一章</a></li>
+    <li><a href="#quiz"><b>?</b> 章末自测</a></li>
+  </ol>
+  <p class="rail-foot">对应原书 §15 · p.251–264。</p>
+</aside>
+
+<nav class="chap-jump">
+  <a href="#how">原理</a>
+  <a href="#train">训练</a>
+  <a href="#quiz">自测</a>
+</nav>
+
+<main>
+<article class="article">
+
+  <header class="ch-hero" id="intro">
+    <h1>第十五章　ClipCap（图生文）</h1>
+    <p class="lead">CLIP 已经会把图变成向量。GPT-2 已经会写下一字。中间缺一座桥：把 CLIP 的图像嵌入映成 GPT 能当「前几个 token」用的向量。这座桥是一个 MLP。看图说话，推理时甚至不用再喂文本。</p>
+    <ol class="intuitions">
+      <li><i>一</i><span>冻结 CLIP，取出图像嵌入。</span></li>
+      <li><i>二</i><span>MLP 把它变成约 10 个 prefix token。</span></li>
+      <li><i>三</i><span>拼到文本嵌入前面，让 GPT 写标题。</span></li>
+      <li><i>四</i><span>损失只算文本那一段。图 15.5–15.6。</span></li>
+    </ol>
+    <p class="cite">书 §15 · 图 15.1–15.6 · p.251–264</p>
+  </header>
+
+  <section class="sec" id="how">
+    <h2>15.1　工作原理</h2>
+    <p>图 15.1 是「图片标题模型」。图 15.2：CLIP 嵌入的维度和 GPT-2 词嵌入不同，要 MLP 转换形状。图 15.3 是推理：只把图像映成的 prefix 丢进 GPT，自回归吐字。</p>
+    <p>标准 ClipCap 冻结 CLIP 和生成模型，只训 MLP。若生成模型本身弱，效果堪忧，书上也会微调 GPT。一张图可配多条文本，一对图文就是一条训练样本。</p>
+    <p class="cite">书 §15.1–15.3 · 图 15.1–15.4 · p.251–255</p>
+
+    <div class="demo" id="capDemo">
+      <div class="demo-head">
+        <h3>看图说话：下一步吐一个字</h3>
+        <p>教学例句。点流水线看当前停在哪一截，再点吐字。</p>
+      </div>
+      <div class="demo-body">
+        <div class="flow" id="capFlow">
+          <button type="button" class="is-on" data-k="img"><b>图像</b><small>一张图</small></button>
+          <button type="button" data-k="clip"><b>CLIP</b><small>图像嵌入</small></button>
+          <button type="button" data-k="mlp"><b>MLP</b><small>10 个 prefix</small></button>
+          <button type="button" data-k="gpt"><b>GPT</b><small>写标题</small></button>
+        </div>
+        <p class="tok-meta" id="capStage"></p>
+        <div class="chips" id="capLine"></div>
+        <div class="ctl-row">
+          <button type="button" class="btn" id="capNext">吐一个字</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="capRst">清空标题</button>
+        </div>
+      </div>
+      <p class="demo-foot">真正的 prefix 不是汉字，是嵌入空间里的 10 个向量。这里用「图0…图9」占位，好看见「先图后字」。</p>
+    </div>
+    <p class="bridge"><strong>接下节。</strong>训练时标题是有的。损失怎么 mask，和第十章 SFT 是同一手法。</p>
+  </section>
+
+  <section class="sec" id="train">
+    <h2>15.2–15.3　只对文本算 NTP</h2>
+    <p>训练目标仍是预测下一个 token，但 prefix 那 10 格不当「字」来监督。图 15.5、15.6：只根据图片的嵌入预测文本 token，看图说话，不再需要把文本当输入条件——推理时尤其如此。</p>
+    <p>§15.6 点到 Qwen-VL 一类模型：视觉编码器接语言模型解码器，动态分辨率、视频帧。那是这条路的后代，不是本章要实现的代码。</p>
+    <p class="cite">书 §15.2–15.6 · 图 15.5–15.8 · p.252–264</p>
+    <p class="bridge"><strong>下一章。</strong>图生文是「看懂再写字」。反过来「从噪声里长出一张图」，是扩散模型。</p>
+  </section>
+
+  <section class="sec" id="recap">
+    <h2>合上这一章</h2>
+    <div class="recap">
+      <ol>
+        <li><strong>桥。</strong>CLIP 向量 → MLP → GPT prefix。</li>
+        <li><strong>推理。</strong>只喂图像映射，自回归写标题。</li>
+        <li><strong>损失。</strong>只落在文本 token。</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="quiz">
+    <h2>章末自测</h2>
+    <p>讲完了。下面几题核对本讲刚说过的概念。点选立刻看对错；做错也不会锁下一章。</p>
+    <div id="quizMount"></div>
+
+    <p class="next-chap"><strong>第十六章 扩散模型</strong> · 原书 p.265–296</p>
+    <p style="margin-top:20px">
+      <a class="btn" href="ch16.html">打开第十六章</a>
+      <a class="btn btn-ghost" href="index.html" style="margin-left:8px">回到目录</a>
+    </p>
+  </section>
+
+</article>
+</main>
+<footer class="site">据《大语言模型、强化学习和多模态教程》§15 改写。讲解页。章末可自测，不锁关。</footer>
+<script src="common.js"></script>
+<script src="quiz.js"></script>
+<script src="ch15.js"></script>
+</body>
+</html>

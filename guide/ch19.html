@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第十九章 DALL-E2（文生图） · 教材讲解</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-ch" data-ch="ch19">
+
+<header class="topbar">
+  <a class="brand" href="index.html">
+    <span class="brand-seal" aria-hidden="true">讲</span>
+    <span class="brand-name">教材讲解</span>
+    <span class="brand-sub">第十九章</span>
+  </a>
+  <nav class="top-nav">
+    <a href="index.html">目录</a>
+    <a href="ch18.html">第十八章</a>
+    <a class="is-on" href="ch19.html">第十九章</a>
+    <a href="ch20.html">第二十章</a>
+  </nav>
+  <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+</header>
+
+<aside class="rail" aria-label="本章小节">
+  <p class="rail-k">CHAPTER 19</p>
+  <ol>
+    <li><a href="#intro"><b>0</b> 先抓直觉</a></li>
+    <li><a href="#pipe"><b>19.1–19.2</b> 先验</a></li>
+    <li><a href="#dec"><b>19.3</b> 解码器</a></li>
+    <li><a href="#recap"><b>→</b> 合上这一章</a></li>
+    <li><a href="#quiz"><b>?</b> 章末自测</a></li>
+  </ol>
+  <p class="rail-foot">对应原书 §19 · p.337–378。unCLIP。</p>
+</aside>
+
+<nav class="chap-jump">
+  <a href="#pipe">先验</a>
+  <a href="#dec">解码器</a>
+  <a href="#quiz">自测</a>
+</nav>
+
+<main>
+<article class="article">
+
+  <header class="ch-hero" id="intro">
+    <h1>第十九章　DALL-E2（文生图）</h1>
+    <p class="lead">输入一句文本，输出一张图。数据仍是图文对。方法叫 unCLIP：CLIP 已经把图和字对齐；先验把「文本嵌入」译成「图像嵌入」；解码器是条件扩散，把图像嵌入还原成像素。</p>
+    <ol class="intuitions">
+      <li><i>一</i><span>CLIP 文本编码器：句子 → 文本嵌入。</span></li>
+      <li><i>二</i><span>先验 Prior：文本嵌入 → CLIP 图像嵌入。</span></li>
+      <li><i>三</i><span>解码器：图像嵌入当条件，从噪声出图。</span></li>
+      <li><i>四</i><span>不直接拿文本嵌入当条件，先译到图像空间更稳。</span></li>
+    </ol>
+    <p class="cite">书 §19 · 图 19.1–19.4 · p.337–340</p>
+  </header>
+
+  <section class="sec" id="pipe">
+    <h2>19.1–19.2　先验模型</h2>
+    <p>图 19.1 是整图。图 19.2–19.4：先验在训练时看见 CLIP 文本嵌入，目标是对应那张图的 CLIP 图像嵌入；推理时只有文本，先验生成「可能的」图像嵌入。实现可以是扩散，也可以是自回归 Transformer。</p>
+    <p>为什么多这一跳？CLIP 文本空间和图像空间对齐，但不是同一点。先验学会「这句话在图像那边大概落在哪」，解码器再专管像素。</p>
+    <p>图 19.5 还对比线性 / 余弦方差调度——那是扩散训练的旋钮，和上一章同一类。</p>
+    <p class="cite">书 §19.1–19.2 · 图 19.1–19.5 · p.338–341</p>
+
+    <div class="demo" id="pipeDemo">
+      <div class="demo-head">
+        <h3>四段流水线</h3>
+        <p>点一段。再点「生成一步」看示意格子从噪声变成简单图形。</p>
+      </div>
+      <div class="demo-body">
+        <div class="flow" id="d2Flow">
+          <button type="button" class="is-on" data-k="txt"><b>CLIP 文本</b><small>句子 → 向量</small></button>
+          <button type="button" data-k="prior"><b>先验</b><small>译成图像嵌入</small></button>
+          <button type="button" data-k="img"><b>CLIP 图像</b><small>条件</small></button>
+          <button type="button" data-k="dec"><b>解码器</b><small>扩散出图</small></button>
+        </div>
+        <p class="tok-meta" id="d2Say"></p>
+        <div class="pix" id="d2pix" style="grid-template-columns:repeat(8,1fr);margin-top:12px"></div>
+        <div class="ctl-row">
+          <button type="button" class="btn" id="d2Go">生成一步</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="d2Rst">回到噪声</button>
+        </div>
+      </div>
+      <p class="demo-foot">这不是真的 DALL-E 2。只为把「文本 → 图像嵌入 → 像素」按在手上。</p>
+    </div>
+    <p class="bridge"><strong>接下节。</strong>解码器内部仍是残差块、注意力、下采样上采样。图 19.6–19.9。</p>
+  </section>
+
+  <section class="sec" id="dec">
+    <h2>19.3　条件扩散解码器</h2>
+    <p>U-Net 里的残差块（图 19.7）、注意力块（图 19.8）、下采样与上采样，和第十、十六章见过的积木同类。训练：图像加噪，网络预测噪声，条件是先验给出的 CLIP 图像嵌入。图 19.9。损失仍是噪声的 MSE。</p>
+    <p>书后半是实现与训练配置、结果图 19.10。讲解页不把几百行代码搬过来。记住：<strong>文生图 = CLIP 对齐 + 先验翻译 + 条件扩散。</strong></p>
+    <p class="cite">书 §19.3–19.6 · 图 19.6–19.10 · p.352–377</p>
+    <p class="bridge"><strong>下一章。</strong>把 ViT、CLIP、ClipCap、扩散收成一张地图。</p>
+  </section>
+
+  <section class="sec" id="recap">
+    <h2>合上这一章</h2>
+    <div class="recap">
+      <ol>
+        <li><strong>unCLIP。</strong>文本嵌入不直接当像素条件。</li>
+        <li><strong>先验</strong>译到 CLIP 图像空间。</li>
+        <li><strong>解码器</strong>是条件扩散。</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="quiz">
+    <h2>章末自测</h2>
+    <p>讲完了。下面几题核对本讲刚说过的概念。点选立刻看对错；做错也不会锁下一章。</p>
+    <div id="quizMount"></div>
+
+    <p class="next-chap"><strong>第二十章 总结</strong> · 原书 p.379</p>
+    <p style="margin-top:20px">
+      <a class="btn" href="ch20.html">打开第二十章</a>
+      <a class="btn btn-ghost" href="index.html" style="margin-left:8px">回到目录</a>
+    </p>
+  </section>
+
+</article>
+</main>
+<footer class="site">据《大语言模型、强化学习和多模态教程》§19 改写。讲解页。章末可自测，不锁关。</footer>
+<script src="common.js"></script>
+<script src="quiz.js"></script>
+<script src="ch19.js"></script>
+</body>
+</html>

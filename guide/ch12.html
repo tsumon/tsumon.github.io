@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第十二章 使用 GRPO 微调大语言模型 · 教材讲解</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-ch" data-ch="ch12">
+
+<header class="topbar">
+  <a class="brand" href="index.html">
+    <span class="brand-seal" aria-hidden="true">讲</span>
+    <span class="brand-name">教材讲解</span>
+    <span class="brand-sub">第十二章</span>
+  </a>
+  <nav class="top-nav">
+    <a href="index.html">目录</a>
+    <a href="ch11.html">第十一章</a>
+    <a class="is-on" href="ch12.html">第十二章</a>
+    <a href="ch13.html">第十三章</a>
+  </nav>
+  <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+</header>
+
+<aside class="rail" aria-label="本章小节">
+  <p class="rail-k">CHAPTER 12</p>
+  <ol>
+    <li><a href="#intro"><b>0</b> 先抓直觉</a></li>
+    <li><a href="#grpo"><b>12.1</b> GRPO</a></li>
+    <li><a href="#dapo"><b>12.2</b> DAPO</a></li>
+    <li><a href="#rew"><b>12.2.2</b> 格式 + 答案</a></li>
+    <li><a href="#recap"><b>→</b> 合上这一章</a></li>
+    <li><a href="#quiz"><b>?</b> 章末自测</a></li>
+  </ol>
+  <p class="rail-foot">对应原书 §12.1–12.3 · p.181–217。</p>
+</aside>
+
+<nav class="chap-jump">
+  <a href="#grpo">GRPO</a>
+  <a href="#dapo">DAPO</a>
+  <a href="#rew">奖励</a>
+  <a href="#quiz">自测</a>
+</nav>
+
+<main>
+<article class="article">
+
+  <header class="ch-hero" id="intro">
+    <h1>第十二章　使用 GRPO 微调大语言模型</h1>
+    <p class="lead">复刻 DeepSeek-R1 的精神：让模型写出思维链。同一道题生成一组回答，用规则打分，组内标准化，不必奖励模型也不必 Critic。书上实际用的是 DAPO——GRPO 的变种。</p>
+    <ol class="intuitions">
+      <li><i>一</i><span>同一提示采 G 条回答，比谁的奖励高。</span></li>
+      <li><i>二</i><span>A = (r − μ) / σ，这条上的每个 token 先分到同一个 A。</span></li>
+      <li><i>三</i><span>DAPO：token 级损失；去掉 KL，省掉参考模型显存。</span></li>
+      <li><i>四</i><span>奖励 = 格式 0.1 + 答案 1.0。满分 1.1。</span></li>
+    </ol>
+    <p class="cite">书 §12.1–12.3 · p.181–217</p>
+  </header>
+
+  <section class="sec" id="grpo">
+    <h2>12.1　GRPO：第八章搬到 LLM</h2>
+    <p>目标函数式 (12.1) 和式 (8.1) 是同一张：一组轨迹、clip、可选 KL。环境从倒立摆换成语言模型：动作是 token，轨迹是一整段补全。</p>
+    <p>DeepSeek-Math / R1 用这条路提升数学推理。关键不是又堆一个 RM，而是<strong>可检验的奖励</strong>：答案对不对、格式在不在。</p>
+    <p class="cite">书 §12.1 · 式 (12.1) · p.181</p>
+    <p class="bridge"><strong>接下节。</strong>书上不直接上原始 GRPO，而用 DAPO 的两点改动。</p>
+  </section>
+
+  <section class="sec" id="dapo">
+    <h2>12.2　DAPO 的两点改动</h2>
+    <p class="why"><strong>是什么。</strong>字节提出的 DAPO。对 GRPO 的改动，书里写了两条（p.182）：</p>
+    <ol class="why" style="padding-left:1.2em">
+      <li><strong>token 级策略梯度：</strong>每个 token 权重相同。该 token 的优势 = 它所在那条回答的组相对优势。</li>
+      <li><strong>去掉 KL：</strong>不再需要 π<sub>ref</sub>，省显存。策略梯度里不再减 β D<sub>KL</sub>。</li>
+    </ol>
+    <p>伪代码：抽 N 道题 → 每题采 G 条 → 算该题的 μ、σ → A<sub>i,j</sub>[t] ← (r<sub>i,j</sub>−μ)/σ → 用 ∇log π · A 更新。式 (12.2)–(12.4)。为简单，每次迭代只更新一次，梯度退化成普通策略梯度估计。</p>
+    <p class="cite">书 §12.2.1 · 式 (12.2)–(12.4) · p.182–183</p>
+
+    <div class="demo" id="cmpDemo">
+      <div class="demo-head">
+        <h3>GRPO vs DAPO</h3>
+        <p>点一侧看差别。</p>
+      </div>
+      <div class="demo-body">
+        <div class="flow" id="cmpFlow">
+          <button type="button" class="is-on" data-k="g"><b>GRPO</b><small>可留 KL</small></button>
+          <button type="button" data-k="d"><b>DAPO</b><small>去 KL、token 级</small></button>
+        </div>
+        <p class="tok-meta" id="cmpSay"></p>
+      </div>
+      <p class="demo-foot">两条路都还在「一组回答里比相对」。改的是损失怎么摊到 token、要不要参考模型。</p>
+    </div>
+    <p class="bridge"><strong>接下节。</strong>r 从哪来？格式标签 + 答案是否恰好等于目标。</p>
+  </section>
+
+  <section class="sec" id="rew">
+    <h2>12.2.2　奖励：格式 0.1，答案 1.0</h2>
+    <p>任务例：用 37、81、10 凑出 34，每个数字用一次。必须在 &lt;think&gt; 里写过程，在 &lt;answer&gt; 里只放算式。正确是 (81 − 37) − 10。</p>
+    <ul class="why" style="padding-left:1.2em">
+      <li>格式对（有 think / answer 标签）：+0.1，否则 0。</li>
+      <li>答案恰好用了给定数字、只一次、求值等于目标：+1，否则 0。</li>
+    </ul>
+    <p>answer 里多写了「= 34」只得 0.1：格式过了，答案字符串不干净。满分 1.1。p.184。</p>
+    <p>§12.3 还点了医疗思维链、Text-to-SQL：同一套「可检验奖励 + 组内相对」，换任务即可。</p>
+    <p class="cite">书 §12.2.2 · p.184；应用 §12.3 · p.209–215</p>
+
+    <div class="demo" id="rwDemo">
+      <div class="demo-head">
+        <h3>开关格式和答案</h3>
+        <p>看奖励如何从 0 拼到 1.1。下面四条示意回答的组内优势会跟着变。</p>
+      </div>
+      <div class="demo-body">
+        <div class="ctl-row">
+          <button type="button" class="btn btn-sm" id="fmtBtn">格式：开</button>
+          <button type="button" class="btn btn-sm" id="ansBtn">答案：开</button>
+        </div>
+        <div class="loss-board">
+          <p class="eq">这条回答的 r</p>
+          <div class="num" id="rwN">1.1</div>
+          <p class="say" id="rwSay"></p>
+        </div>
+        <div class="group-list" id="rwGroup" style="margin-top:14px"></div>
+      </div>
+      <p class="demo-foot">组里另外三条先固定成 0、0.1、0.1。你改的是第四条。μ、σ、A 会重算。</p>
+    </div>
+    <p class="bridge"><strong>合上第三部分。</strong>DPO 吃偏好对，PPO 吃 RM + 逐步 KL，GRPO/DAPO 吃规则奖励。下一章起看图、对图文、生图。</p>
+  </section>
+
+  <section class="sec" id="recap">
+    <h2>合上这一章</h2>
+    <div class="recap">
+      <ol>
+        <li><strong>一组回答。</strong>组内标准化优势。</li>
+        <li><strong>DAPO。</strong>token 级、去掉 KL。</li>
+        <li><strong>规则奖励。</strong>格式 0.1 + 答案 1.0。</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="quiz">
+    <h2>章末自测</h2>
+    <p>讲完了。下面几题核对本讲刚说过的概念。点选立刻看对错；做错也不会锁下一章。</p>
+    <div id="quizMount"></div>
+
+    <p class="next-chap"><strong>第十三章 Vision Transformer</strong> · 原书 p.219–232</p>
+    <p style="margin-top:20px">
+      <a class="btn" href="ch13.html">打开第十三章</a>
+      <a class="btn btn-ghost" href="index.html" style="margin-left:8px">回到目录</a>
+    </p>
+  </section>
+
+</article>
+</main>
+<footer class="site">据《大语言模型、强化学习和多模态教程》§12.1–12.3 改写。讲解页。章末可自测，不锁关。</footer>
+<script src="common.js"></script>
+<script src="quiz.js"></script>
+<script src="ch12.js"></script>
+</body>
+</html>

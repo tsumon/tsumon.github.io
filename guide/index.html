@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>教材讲解 · 目录</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-index">
+
+<header class="topbar">
+  <a class="brand" href="index.html">
+    <span class="brand-seal" aria-hidden="true">讲</span>
+    <span class="brand-name">教材讲解</span>
+    <span class="brand-sub">不是闯关</span>
+  </a>
+  <nav class="top-nav">
+    <a class="is-on" href="index.html">目录</a>
+    <a href="ch01.html">第一章</a>
+    <a href="ch03.html">强化学习</a>
+  </nav>
+</header>
+
+<main>
+  <section class="cover">
+    <div>
+      <h1>大语言模型、<br>强化学习和多模态教程</h1>
+      <p class="cover-author">理论与实践</p>
+      <p class="cover-lead">这是书桌，不是考场。滚动读，拖滑块、点下一步，把书里的概念玩明白。讲完可做几道自测，做错不锁关。本版讲完全书二十章。</p>
+      <div class="cover-actions">
+        <a class="btn" href="ch01.html">打开第一章</a>
+        <a class="btn btn-ghost" href="ch03.html">打开强化学习</a>
+        <a class="btn btn-ghost" id="continueRead" hidden href="ch01.html">继续阅读</a>
+      </div>
+      <p class="cover-note" id="coverProgress">进度记在这台浏览器里。章末有自测，做错不锁关。</p>
+    </div>
+    <aside class="teaser" aria-label="下一字演示预览">
+      <div class="teaser-rule"></div>
+      <p>模型每次只多写一个字</p>
+      <div class="teaser-line" id="coverCells"></div>
+      <p class="teaser-caption">「君不见黄河之水天上来」——点进第一章，自己往下吐字。</p>
+    </aside>
+  </section>
+
+  <section class="toc" id="toc">
+    <h2>目录</h2>
+    <p class="toc-lead">全书四大部分，对应原书。每章都是讲解页：滚动读、动手玩。讲完后可做几道自测。目录右侧记下读到哪里，以及「自测 x/y」。</p>
+
+    <article class="part">
+      <div class="part-head">
+        <span class="part-num">I</span>
+        <h3>大语言模型</h3>
+        <small>p.17–45</small>
+      </div>
+      <ol class="toc-list">
+        <li>
+          <a class="live" href="ch01.html">
+            <span class="ch-no">1</span>
+            <span class="ch-title">LLM 简介</span>
+            <span class="ch-page">17</span>
+            <span class="ch-state">可学</span>
+          </a>
+        </li>
+        <li>
+          <a class="live" href="ch02.html">
+            <span class="ch-no">2</span>
+            <span class="ch-title">GPT-2</span>
+            <span class="ch-page">21</span>
+            <span class="ch-state">可学</span>
+          </a>
+        </li>
+      </ol>
+    </article>
+
+    <article class="part">
+      <div class="part-head">
+        <span class="part-num">II</span>
+        <h3>强化学习</h3>
+        <small>p.47–125</small>
+      </div>
+      <ol class="toc-list">
+        <li>
+          <a class="live" href="ch03.html">
+            <span class="ch-no">3</span>
+            <span class="ch-title">强化学习简介</span>
+            <span class="ch-page">47</span>
+            <span class="ch-state">可学</span>
+          </a>
+        </li>
+        <li>
+          <a class="live" href="ch04.html">
+            <span class="ch-no">4</span>
+            <span class="ch-title">策略梯度法</span>
+            <span class="ch-page">61</span>
+            <span class="ch-state">可学</span>
+          </a>
+        </li>
+        <li>
+          <a class="live" href="ch05.html">
+            <span class="ch-no">5</span>
+            <span class="ch-title">近端策略优化（PPO）</span>
+            <span class="ch-page">91</span>
+            <span class="ch-state">可学</span>
+          </a>
+        </li>
+        <li>
+          <a class="live" href="ch06.html">
+            <span class="ch-no">6</span>
+            <span class="ch-title">PPO 实战</span>
+            <span class="ch-page">99</span>
+            <span class="ch-state">可学</span>
+          </a>
+        </li>
+        <li>
+          <a class="live" href="ch07.html">
+            <span class="ch-no">7</span>
+            <span class="ch-title">PPO 背后的数学</span>
+            <span class="ch-page">105</span>
+            <span class="ch-state">可学</span>
+          </a>
+        </li>
+        <li>
+          <a class="live" href="ch08.html">
+            <span class="ch-no">8</span>
+            <span class="ch-title">组相对策略优化（GRPO）</span>
+            <span class="ch-page">119</span>
+            <span class="ch-state">可学</span>
+          </a>
+        </li>
+      </ol>
+    </article>
+
+    <article class="part">
+      <div class="part-head">
+        <span class="part-num">III</span>
+        <h3>基于人类反馈的强化学习</h3>
+        <small>p.127–217</small>
+      </div>
+      <ol class="toc-list">
+        <li>
+          <a class="live" href="ch09.html">
+            <span class="ch-no">9</span>
+            <span class="ch-title">大语言模型训练概述</span>
+            <span class="ch-page">127</span>
+            <span class="ch-state">可学</span>
+          </a>
+        </li>
+        <li>
+          <a class="live" href="ch10.html">
+            <span class="ch-no">10</span>
+            <span class="ch-title">使用 DPO 微调大语言模型</span>
+            <span class="ch-page">133</span>
+            <span class="ch-state">可学</span>
+          </a>
+        </li>
+        <li>
+          <a class="live" href="ch11.html">
+            <span class="ch-no">11</span>
+            <span class="ch-title">使用 PPO 微调大语言模型</span>
+            <span class="ch-page">159</span>
+            <span class="ch-state">可学</span>
+          </a>
+        </li>
+        <li>
+          <a class="live" href="ch12.html">
+            <span class="ch-no">12</span>
+            <span class="ch-title">使用 GRPO 微调大语言模型</span>
+            <span class="ch-page">181</span>
+            <span class="ch-state">可学</span>
+          </a>
+        </li>
+      </ol>
+    </article>
+
+    <article class="part">
+      <div class="part-head">
+        <span class="part-num">IV</span>
+        <h3>多模态</h3>
+        <small>p.219–379</small>
+      </div>
+      <ol class="toc-list">
+        <li>
+          <a class="live" href="ch13.html">
+            <span class="ch-no">13</span>
+            <span class="ch-title">Vision Transformer</span>
+            <span class="ch-page">219</span>
+            <span class="ch-state">可学</span>
+          </a>
+        </li>
+        <li>
+          <a class="live" href="ch14.html">
+            <span class="ch-no">14</span>
+            <span class="ch-title">CLIP</span>
+            <span class="ch-page">233</span>
+            <span class="ch-state">可学</span>
+          </a>
+        </li>
+        <li>
+          <a class="live" href="ch15.html">
+            <span class="ch-no">15</span>
+            <span class="ch-title">ClipCap（图生文）</span>
+            <span class="ch-page">251</span>
+            <span class="ch-state">可学</span>
+          </a>
+        </li>
+        <li>
+          <a class="live" href="ch16.html">
+            <span class="ch-no">16</span>
+            <span class="ch-title">扩散模型</span>
+            <span class="ch-page">265</span>
+            <span class="ch-state">可学</span>
+          </a>
+        </li>
+        <li>
+          <a class="live" href="ch17.html">
+            <span class="ch-no">17</span>
+            <span class="ch-title">扩散模型背后的数学理论</span>
+            <span class="ch-page">297</span>
+            <span class="ch-state">可学</span>
+          </a>
+        </li>
+        <li>
+          <a class="live" href="ch18.html">
+            <span class="ch-no">18</span>
+            <span class="ch-title">条件扩散模型</span>
+            <span class="ch-page">311</span>
+            <span class="ch-state">可学</span>
+          </a>
+        </li>
+        <li>
+          <a class="live" href="ch19.html">
+            <span class="ch-no">19</span>
+            <span class="ch-title">DALL-E2（文生图）</span>
+            <span class="ch-page">337</span>
+            <span class="ch-state">可学</span>
+          </a>
+        </li>
+        <li>
+          <a class="live" href="ch20.html">
+            <span class="ch-no">20</span>
+            <span class="ch-title">总结</span>
+            <span class="ch-page">379</span>
+            <span class="ch-state">可学</span>
+          </a>
+        </li>
+      </ol>
+    </article>
+  </section>
+</main>
+
+<footer class="site">
+  据《大语言模型、强化学习和多模态教程》改写。讲解页。章末可自测，不锁关。
+</footer>
+
+<script>
+(function () {
+  var chars = "君不见黄河之水天上来".split("");
+  var shown = 5;
+  var box = document.getElementById("coverCells");
+  if (!box) return;
+  chars.slice(0, shown + 1).forEach(function (ch, i) {
+    var el = document.createElement("span");
+    if (i < shown) {
+      el.className = "cell is-prompt";
+      el.textContent = ch;
+    } else {
+      el.className = "cell is-wait";
+      el.textContent = "";
+    }
+    box.appendChild(el);
+  });
+})();
+</script>
+<script src="common.js"></script>
+<script src="quiz.js"></script>
+</body>
+</html>

@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第一章 LLM 简介 · 教材讲解</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-ch" data-ch="ch01">
+
+<header class="topbar">
+  <a class="brand" href="index.html">
+    <span class="brand-seal" aria-hidden="true">讲</span>
+    <span class="brand-name">教材讲解</span>
+    <span class="brand-sub">第一章</span>
+  </a>
+  <nav class="top-nav">
+    <a href="index.html">目录</a>
+    <a class="is-on" href="ch01.html">第一章</a>
+    <a href="ch02.html">第二章</a>
+    <a href="ch03.html">第三章</a>
+  </nav>
+  <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+</header>
+
+<aside class="rail" aria-label="本章小节">
+  <p class="rail-k">CHAPTER 1</p>
+  <ol>
+    <li><a href="#intro"><b>0</b> 先抓五个直觉</a></li>
+    <li><a href="#ntp"><b>1.1</b> 猜下一个字</a></li>
+    <li><a href="#train"><b>1.2</b> 训练四问</a></li>
+    <li><a href="#selfsup"><b>1.3</b> 自己切数据</a></li>
+    <li><a href="#arch"><b>1.4</b> 结构鸟瞰</a></li>
+    <li><a href="#xent"><b>1.5</b> 交叉熵</a></li>
+    <li><a href="#recap"><b>→</b> 合上这一章</a></li>
+    <li><a href="#quiz"><b>?</b> 章末自测</a></li>
+  </ol>
+  <p class="rail-foot">对应原书 §1.1–1.5 · p.17–20。控件都可以点。章末有自测，不做也不锁关。</p>
+</aside>
+
+<nav class="chap-jump" aria-label="跳转小节">
+  <a href="#ntp">1.1 NTP</a>
+  <a href="#train">1.2 四问</a>
+  <a href="#selfsup">1.3 自监督</a>
+  <a href="#arch">1.4 结构</a>
+  <a href="#xent">1.5 损失</a>
+  <a href="#quiz">自测</a>
+</nav>
+
+<main>
+<article class="article">
+
+  <header class="ch-hero" id="intro">
+    <h1>第一章　LLM 简介</h1>
+    <p class="lead">聊天机器人看起来会写文章。拆开看，它每次只干一件很小的事。这一章把那件小事讲清楚：猜下一个、怎么练、数据从哪来、结构长什么样、对错怎么算。</p>
+    <ol class="intuitions">
+      <li><i>一</i><span>模型每次只猜<strong>下一个 token</strong>，猜完接上去，再猜。这叫自回归。</span></li>
+      <li><i>二</i><span>训练要回答四件事：数据、结构、损失、怎么下山。</span></li>
+      <li><i>三</i><span>训练答案不是老师批的，是程序把文本<strong>自己切开</strong>的。</span></li>
+      <li><i>四</i><span>谁来猜？Decoder-Only Transformer。图 1.3 里每一层都可以点开看人话。</span></li>
+      <li><i>五</i><span>猜字就是在词表里<strong>做分类</strong>。交叉熵 = 把「正确答案的概率」取 −log。</span></li>
+    </ol>
+    <p class="cite">书 §1.1–1.5 · p.17–20</p>
+  </header>
+
+  <section class="sec" id="ntp">
+    <h2>1.1　大语言模型要解决的问题是什么？</h2>
+    <p class="why"><strong>是什么。</strong>一句话：<strong>预测下一个 token</strong>。英文 next token prediction，简称 NTP。</p>
+    <p>token 这一章先当成「一个字」。真正的分词可能把英文切成词片段，中文也不一定一字一 token，第二章用 tiktoken 看。直觉先抓住：已经写了前面一截，模型只负责补<strong>后面那一个</strong>。</p>
+    <p class="why"><strong>为什么是「下一个」，不是整段？</strong>一次猜完整段，可能性是词表的长度次方。词表大约一万、句子十个位置，就是 10000<sup>10</sup> 种全文——数不过来。每次只在词表里挑一个，任务就变成分类。人写字也是一个接一个；模型把「写全文」拆成「反复写下一个」，就能用同一个分类器。</p>
+    <p>吐出来的字马上接到输入后面，再送进模型。自己的输出变成下一步的输入，这叫<strong>自回归</strong>（autoregressive）。图 1.1 就是这个循环：提示词「君不见黄河」→ 吐「之」→ 变成「君不见黄河之」→ 再吐「水」。</p>
+    <p class="cite">书 §1.1 · 图 1.1 · p.17</p>
+
+    <div class="demo" id="ntpDemo">
+      <div class="demo-head">
+        <h3>逐步吐字：看自回归</h3>
+        <p>点「下一步」。每次只多一个朱砂字；这个字下一拍就搬进左边的提示词。</p>
+      </div>
+      <div class="demo-body">
+        <div class="ntp-flow">
+          <div class="ntp-box">
+            <span class="k">已经看见的（提示词）</span>
+            <div class="cells" id="ntpPrompt"></div>
+          </div>
+          <div class="ntp-mid" aria-hidden="true">LLM</div>
+          <div class="ntp-box ntp-out">
+            <span class="k">下一个字</span>
+            <div class="big" id="ntpOut">?</div>
+          </div>
+        </div>
+        <p class="ntp-status" id="ntpStatus"></p>
+        <div class="cells" id="ntpLine" aria-label="整句稿纸"></div>
+        <div class="ctl-row" style="margin-top:16px">
+          <button type="button" class="btn" id="ntpNext">下一步</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="ntpReset">从头</button>
+          <span class="mono" id="ntpStep" style="color:var(--faint);font-size:13px"></span>
+        </div>
+      </div>
+      <p class="demo-foot">点五次写完整句。模型没有一次构思全文，只是把「下一个字」重复做。这就是生成。</p>
+    </div>
+
+    <h3>token ≈ 字，只是这一章的近似</h3>
+    <p>英文一个单词常常就是一个 token，也可能被切成词根加词缀；中文一个汉字常常是一个 token，但不保证。模型真正吃进去的是<strong>整数编号</strong>，不是字形。下面两行对照一下：同一句话，按字数格子和按 token 切开，格数可以不一样。</p>
+
+    <div class="demo" id="tokApprox">
+      <div class="demo-head">
+        <h3>字数格子 vs token 切开</h3>
+        <p>点例句。上面按字排，下面按教学用的 token 切开。真正的分词器在第二章。</p>
+      </div>
+      <div class="demo-body">
+        <div class="seg" id="tokPresets" role="tablist" aria-label="例句"></div>
+        <p class="cite" style="margin-bottom:8px">按字</p>
+        <div class="cells" id="tokChars"></div>
+        <p class="cite" style="margin:14px 0 8px">按 token（教学近似）</p>
+        <div class="chips" id="tokChips"></div>
+        <p class="tok-meta" id="tokMeta"></p>
+      </div>
+      <p class="demo-foot">GPT-2 的词表大约 50257 项。一个 token 对应表里的一个编号。本章把 token 说成「字」，是为了先把 NTP 讲明白。</p>
+    </div>
+    <p class="bridge"><strong>接下节。</strong>知道要猜下一个字，还得会练。训练拆成四个问题：数据从哪来、函数长什么样、对错怎么量、参数怎么改。</p>
+  </section>
+
+  <section class="sec" id="train">
+    <h2>1.2　如何训练一个能预测下一个 token 的模型？</h2>
+    <p class="why"><strong>是什么。</strong>神经网络就是一堆可调的数字组成的函数。输入前面的字，输出「下一个字是谁」的概率。训练 = 把这些数字拧到：看见「君不见黄河」，会把最大的概率分给「之」。</p>
+    <p class="why"><strong>为什么是四问。</strong>任何监督学习都可以按这个清单走：先有成对的输入和答案，再定函数形状，再定「差多远」的尺子，最后用尺子去改参数。书 1.2 把 LLM 的训练也写成这四条。点开每一问，看它在后面哪一节兑现。</p>
+    <p class="cite">书 §1.2 · p.17–18</p>
+
+    <div class="four-q">
+      <details open>
+        <summary><span class="k">数据</span><span>输入和答案长什么样？</span></summary>
+        <p class="more">下一节：程序把原文切开，前面当题目，紧跟的那个字当答案。没有人工标注。</p>
+      </details>
+      <details>
+        <summary><span class="k">结构</span><span>这个函数长什么样？参数有多少？</span></summary>
+        <p class="more">1.4 节：Decoder-Only Transformer。字变成数字，数字在积木里处理，最后变成词表上的概率。GPT-2 small 大约 1.24 亿个参数，细节到第二章再拆。</p>
+      </details>
+      <details>
+        <summary><span class="k">损失</span><span>猜得对不对怎么算？</span></summary>
+        <p class="more">1.5 节：交叉熵。正确答案那个类的概率越大，损失越小。本质上是分类。</p>
+      </details>
+      <details>
+        <summary><span class="k">优化</span><span>如何让损失变小？</span></summary>
+        <p class="more">把损失看成山的高度。梯度是最陡的下坡方向。SGD 顺着方向走一小步；Adam、AdamW 是带记忆的走法，步子更稳。书里还点到 Muon，本章不必会。反向传播 <span class="mono">loss.backward()</span> 是求梯度的那一步：告诉你每个参数该往哪拧。</p>
+      </details>
+    </div>
+
+    <div class="demo" id="optDemo">
+      <div class="demo-head">
+        <h3>下山：损失变小的那一步</h3>
+        <p>点「走一步」。球往谷底挪，高度就是损失。SGD 步子固定；Adam 只需要知道「错了就改参数」。</p>
+      </div>
+      <div class="demo-body">
+        <svg class="hill-svg" id="hillSvg" viewBox="0 0 320 160" role="img" aria-label="损失曲面示意"></svg>
+        <div class="hill-meta">
+          <span>损失 <b class="mono" id="hillLoss">—</b></span>
+          <span>步数 <b class="mono" id="hillStep">0</b></span>
+        </div>
+        <div class="ctl-row" style="margin-top:12px">
+          <button type="button" class="btn" id="hillGo">走一步</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="hillReset">回到山坡</button>
+        </div>
+      </div>
+      <p class="demo-foot">真实训练里，山是几亿维的。人画不出来，计算机用梯度摸方向。本章记住即可：损失变小 = 参数被拧过。</p>
+    </div>
+    <p class="bridge"><strong>接下节。</strong>四问的第一问：输入–目标对长什么样？答案藏在文本自己里面。</p>
+  </section>
+
+  <section class="sec" id="selfsup">
+    <h2>1.3　训练数据（输入–目标对）长什么样子？</h2>
+    <p class="why"><strong>是什么。</strong>还是那句「君不见黄河之水天上来」。没有人给每个字打标签。程序把句子切开：前面当题目，紧跟着的那个字当答案。</p>
+    <p class="why"><strong>为什么叫自监督。</strong>监督学习要人给标签（这张图是猫还是狗）。这里的监督信号是文本自己长出来的：后一个字就是前一截的答案。所以叫<strong>自监督学习</strong>——不是没有监督，是监督不用人工标。</p>
+    <p>书里给了两种看法。表 1.1 从句首越写越长：看见「君不见黄河」猜「之」，看见「君不见黄河之」猜「水」。图 1.2 用固定长度的滑动窗口，输入和「错开一位」的目标叠成两行，一次喂给 GPU 算许多位置。本质相同：看见前面，猜后面。</p>
+    <p class="cite">书 §1.3 · 表 1.1、图 1.2 · p.18</p>
+
+    <div class="demo" id="ssDemo">
+      <div class="demo-head">
+        <h3>两种切法：表 1.1 和 图 1.2</h3>
+        <p>先看越写越长的表；再换成固定窗口。窗口模式可以拖上下文长度 L。</p>
+      </div>
+      <div class="demo-body">
+        <div class="seg" role="tablist" aria-label="切法">
+          <button type="button" class="is-on" data-mode="grow" id="ssGrow">表 1.1　越写越长</button>
+          <button type="button" data-mode="win" id="ssWin">图 1.2　滑动窗口</button>
+        </div>
+        <div class="ctl-row" id="ssLenRow">
+          <label for="ssLen">上下文长度 L</label>
+          <input type="range" id="ssLen" min="2" max="8" step="1" value="5">
+          <output class="mono" id="ssLenOut" for="ssLen">5</output>
+        </div>
+        <div class="window" id="ssWindow">
+          <div class="window-row">
+            <span class="k">输入</span>
+            <div class="cells" id="ssIn"></div>
+          </div>
+          <div class="window-row">
+            <span class="k">错一位</span>
+            <div class="cells" id="ssShift"></div>
+          </div>
+        </div>
+        <table class="pairs">
+          <thead>
+            <tr><th>输入（看见这些）</th><th></th><th>预测目标</th></tr>
+          </thead>
+          <tbody id="ssTable"></tbody>
+        </table>
+      </div>
+      <p class="demo-foot" id="ssFoot"></p>
+    </div>
+    <p>图 1.2 把输入和错开一位的目标叠成两行，是为了一次算许多位置：第一个位置猜「不」，第二个猜「见」，……最后一个猜窗口后面那个字。GPU 喜欢这种齐刷刷的矩阵。第二章的 Dataset 会把这个窗口再做成可重叠的滑动，并一次取出一个 batch。</p>
+    <p class="bridge"><strong>接下节。</strong>题目和答案有了。谁来猜？把图 1.3 从上到下点一遍。</p>
+  </section>
+
+  <section class="sec" id="arch">
+    <h2>1.4　模型结构的设计</h2>
+    <p class="why"><strong>是什么。</strong>谁来猜下一个字？现在主流是 <strong>Decoder-Only Transformer</strong>：只有解码器的 Transformer。从左往右写，不能偷看还没写出来的字。</p>
+    <p class="why"><strong>为什么长这样。</strong>先把字变成数字，数字才能加减乘。位置也要变成数字，不然「黄河」和「河黄」分不清。中间的积木做两件事：字和字互相看（注意力），每个位置自己想（前馈）。残差把原路加回来，免得走丢。最后再变回「词表上每个字的可能性」。</p>
+    <p>书里画的是 GPT-2。先不要背公式。点每一层，右边用两到四句人话说明它干什么。</p>
+    <p class="cite">书 §1.4 · 图 1.3 · p.18–19</p>
+
+    <div class="demo" id="archDemo">
+      <div class="demo-head">
+        <h3>图 1.3　每层说人话</h3>
+        <p>从下往上走，和书上的图一致。点 Token 嵌入、位置嵌入、Dropout、LN、注意力、前馈、残差、堆叠、Final LN、Linear。</p>
+      </div>
+      <div class="demo-body">
+        <div class="arch">
+          <div class="stack" role="tablist" aria-label="模型积木">
+            <button type="button" class="layer is-static" disabled>分词后的文本</button>
+            <button type="button" class="layer" data-layer="tokemb" aria-selected="true">Token 嵌入<small>编号 → 向量</small></button>
+            <button type="button" class="layer" data-layer="posemb">位置嵌入<small>谁在前、谁在后</small></button>
+            <button type="button" class="layer" data-layer="drop">Dropout<small>训练时随机关掉一部分</small></button>
+            <div class="block-group">
+              <span class="block-tag">Block ×12</span>
+              <button type="button" class="layer" data-layer="ln">LayerNorm<small>把数字拉回合适尺度</small></button>
+              <button type="button" class="layer" data-layer="mha">多头注意力<small>字和字互相看一眼</small></button>
+              <button type="button" class="layer" data-layer="ffn">前馈网络<small>每个位置自己消化</small></button>
+              <button type="button" class="layer" data-layer="residual">残差连接<small>把进门的原样加回来</small></button>
+              <button type="button" class="layer" data-layer="stack">堆叠 ×12<small>同一套积木重复</small></button>
+            </div>
+            <button type="button" class="layer" data-layer="finaln">Final LayerNorm<small>出积木后再归一化</small></button>
+            <button type="button" class="layer" data-layer="linear">Linear 输出层<small>向量 → 词表打分</small></button>
+            <button type="button" class="layer is-static" disabled>输出的文本</button>
+          </div>
+          <div class="arch-say" id="archSay" role="tabpanel"></div>
+        </div>
+      </div>
+      <p class="demo-foot">GPT-2 small：词表 50257，嵌入 768 维，12 层，12 个头。层数可以更多，形状不变：嵌入 → 积木 × N → 输出层。注意力怎么算、代码怎么写，是第二章的事。</p>
+    </div>
+    <p class="bridge"><strong>接下节。</strong>函数会吐概率了。怎么衡量「这个概率够不够好」？交叉熵。</p>
+  </section>
+
+  <section class="sec" id="xent">
+    <h2>1.5　损失函数的设计</h2>
+    <p class="why"><strong>是什么。</strong><strong>LLM 本质上是一个分类模型。</strong>词表里每一个字都是一个类别。看见前面的字，模型给每个类别打一个概率，希望<strong>正确答案那个类</strong>的概率尽量大。</p>
+    <p class="why"><strong>为什么用 −log。</strong>从极大似然看：希望整段按从左到右写出来的概率尽量大。连乘容易变得极小，取对数变成加法；再取负，最大化概率就变成最小化损失。这个式子就是交叉熵。</p>
+
+    <p>书里用短序列「abcd」。希望下面越大越好：</p>
+    <div class="formula">
+      P<sub>θ</sub>(d|abc) · P<sub>θ</sub>(c|ab) · P<sub>θ</sub>(b|a)
+      <small>式 (1.1)　三个「下一个字」的概率连乘。θ 是网络参数。</small>
+    </div>
+    <p>取对数，连乘变加法：</p>
+    <div class="formula">
+      log P<sub>θ</sub>(d|abc) + log P<sub>θ</sub>(c|ab) + log P<sub>θ</sub>(b|a)
+      <small>式 (1.2)　log 是单调的，最大连乘和最大加和是同一件事。</small>
+    </div>
+    <p>再取负，最大化变成最小化：</p>
+    <div class="formula">
+      <span class="hl">−log P<sub>θ</sub>(d|abc) − log P<sub>θ</sub>(c|ab) − log P<sub>θ</sub>(b|a)</span>
+      <small>式 (1.3)　这就是交叉熵损失。PyTorch 的 <span class="mono">cross_entropy</span> 算的就是这个。</small>
+    </div>
+    <p class="cite">书 §1.5 · 式 (1.1)–(1.3)、图 1.4 · p.20</p>
+
+    <div class="demo" id="mleDemo">
+      <div class="demo-head">
+        <h3>连乘 → 加和 → 取负</h3>
+        <p>三个正确类概率。拖滑块，看乘积怎么塌、取 log 怎么变成加法、取负之后要最小化什么。</p>
+      </div>
+      <div class="demo-body">
+        <div class="ctl-row">
+          <label for="p1">P(b|a)</label>
+          <input type="range" id="p1" min="0.05" max="0.95" step="0.01" value="0.40">
+          <output class="mono" id="p1o">0.40</output>
+        </div>
+        <div class="ctl-row">
+          <label for="p2">P(c|ab)</label>
+          <input type="range" id="p2" min="0.05" max="0.95" step="0.01" value="0.30">
+          <output class="mono" id="p2o">0.30</output>
+        </div>
+        <div class="ctl-row">
+          <label for="p3">P(d|abc)</label>
+          <input type="range" id="p3" min="0.05" max="0.95" step="0.01" value="0.20">
+          <output class="mono" id="p3o">0.20</output>
+        </div>
+        <table class="cmp">
+          <thead><tr><th>步骤</th><th>算出来</th><th>含义</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>连乘 (1.1)</td>
+              <td class="mono" id="mleProd">—</td>
+              <td>整段从左到右写出来的概率。有一项很小，乘积就塌。</td>
+            </tr>
+            <tr>
+              <td>log 加和 (1.2)</td>
+              <td class="mono" id="mleLog">—</td>
+              <td>三项 log 相加。不再连乘，数值稳定。</td>
+            </tr>
+            <tr>
+              <td>取负 (1.3)</td>
+              <td class="mono" id="mleNeg">—</td>
+              <td>交叉熵。这项越小，模型越好。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="demo-foot" id="mleFoot"></p>
+    </div>
+
+    <h3>独热 vs 模型分布</h3>
+    <p>给定输入「ab」，正确答案是「c」。试卷上的标准答案写成<strong>独热</strong>：c 那一格是 1，别的格是 0。模型交出一张答题卡：a 0.8、b 0.1、c 0.1。交叉熵只盯着「标准答案为 1 的那一格」：−log(0.1)。图 1.4 就是这件事。</p>
+
+    <div class="demo" id="xentDemo">
+      <div class="demo-head">
+        <h3>正确类的概率 ↔ 交叉熵</h3>
+        <p>设定：输入「ab」，正确答案「c」。拖 p，同时看独热、模型分布和 −log(p)。</p>
+      </div>
+      <div class="demo-body">
+        <div class="ctl-row">
+          <label for="xp">正确类 p(c)</label>
+          <input type="range" id="xp" min="0.02" max="0.98" step="0.01" value="0.10">
+          <output class="mono" id="xpOut" for="xp">0.10</output>
+        </div>
+        <div class="onehot">
+          <div class="col">
+            <span class="k">独热（标准答案）</span>
+            <div class="vec" id="ohTrue"></div>
+          </div>
+          <div class="col">
+            <span class="k">模型分布（答题卡）</span>
+            <div class="vec" id="ohPred"></div>
+          </div>
+        </div>
+        <div class="xent-grid">
+          <div>
+            <div class="bars" id="xBars"></div>
+            <svg class="xent-svg" id="xCurve" viewBox="0 0 320 148" role="img" aria-label="负对数曲线"></svg>
+          </div>
+          <div class="loss-board">
+            <p class="eq">损失 = −log(p)</p>
+            <div class="num" id="xLoss">2.30</div>
+            <p class="say" id="xSay"></p>
+          </div>
+        </div>
+        <p class="essence">本质是分类：下一个字就是一个类别。</p>
+      </div>
+      <p class="demo-foot">图 1.4 里模型把 0.8 错给了「a」，正确的「c」只有 0.1，所以 −log(0.1) 很大。把滑块拖到右边，损失会掉下去。p 靠近 1，−log(p) 靠近 0。</p>
+    </div>
+    <p class="bridge"><strong>接下章。</strong>五个直觉齐了。下一章把积木拆开：tiktoken 怎么切、Dataset 怎么滑、注意力 QKV 怎么看、训练循环四步怎么走。</p>
+  </section>
+
+  <section class="sec" id="recap">
+    <h2>合上这一章</h2>
+    <p>对照刚才玩过的控件：</p>
+    <div class="recap">
+      <ol>
+        <li><strong>NTP / 自回归。</strong>生成 = 反复猜下一个 token。稿纸上每点一次，只多一格朱砂；这格下一拍变成输入。</li>
+        <li><strong>训练四问。</strong>数据、结构、损失、下山。SGD / Adam 是下山的走法，<span class="mono">backward()</span> 负责问路。</li>
+        <li><strong>自监督。</strong>表 1.1 越写越长，图 1.2 固定窗口错开一位。答案是切开的文本，不是人工批改。</li>
+        <li><strong>Decoder-Only。</strong>Token 嵌入、位置嵌入、Dropout、LN、注意力、前馈、残差、堆叠、Final LN、Linear。</li>
+        <li><strong>交叉熵 = 分类。</strong>极大似然 → log 加和 → 取负。独热是试卷，模型分布是答题卡，损失只看正确那一格的 −log(p)。</li>
+      </ol>
+    </div>
+    <p>token 在这一章被说成「字」。真正的分词、注意力公式、训练循环的代码，翻到第二章。</p>
+  </section>
+
+
+  <section class="sec" id="quiz">
+    <h2>章末自测</h2>
+    <p>讲完了。下面几题核对本讲刚说过的概念。点选立刻看对错；做错也不会锁下一章。</p>
+    <div id="quizMount"></div>
+
+    <p class="next-chap"><strong>第二章 GPT-2</strong> · 原书 p.21–43 · 把图 1.3 里的积木拆开写。</p>
+    <p style="margin-top:20px">
+      <a class="btn" href="ch02.html">打开第二章</a>
+      <a class="btn btn-ghost" href="index.html" style="margin-left:8px">回到目录</a>
+    </p>
+  </section>
+
+</article>
+</main>
+
+<footer class="site">
+  据《大语言模型、强化学习和多模态教程》§1.1–1.5 改写。讲解页。章末可自测，不锁关。
+</footer>
+
+<script src="common.js"></script>
+<script src="quiz.js"></script>
+<script src="ch01.js"></script>
+</body>
+</html>

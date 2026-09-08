@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第二十章 总结 · 教材讲解</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-ch" data-ch="ch20">
+
+<header class="topbar">
+  <a class="brand" href="index.html">
+    <span class="brand-seal" aria-hidden="true">讲</span>
+    <span class="brand-name">教材讲解</span>
+    <span class="brand-sub">第二十章</span>
+  </a>
+  <nav class="top-nav">
+    <a href="index.html">目录</a>
+    <a href="ch19.html">第十九章</a>
+    <a class="is-on" href="ch20.html">第二十章</a>
+  </nav>
+  <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+</header>
+
+<aside class="rail" aria-label="本章小节">
+  <p class="rail-k">CHAPTER 20</p>
+  <ol>
+    <li><a href="#intro"><b>0</b> 全书一条线</a></li>
+    <li><a href="#map"><b>20</b> 四大部分</a></li>
+    <li><a href="#mm"><b>20</b> 多模态提纲</a></li>
+    <li><a href="#recap"><b>→</b> 合上这本书</a></li>
+    <li><a href="#quiz"><b>?</b> 章末自测</a></li>
+  </ol>
+  <p class="rail-foot">对应原书 §20 · p.379。章末有自测，不锁关。</p>
+</aside>
+
+<nav class="chap-jump">
+  <a href="#map">地图</a>
+  <a href="#mm">提纲</a>
+  <a href="#quiz">自测</a>
+</nav>
+
+<main>
+<article class="article">
+
+  <header class="ch-hero" id="intro">
+    <h1>第二十章　总结</h1>
+    <p class="lead">书从「猜下一个字」走到「在环境里拿奖励」，再走到「按人的偏好拧语言模型」，最后把图也接进同一套注意力和扩散。这一章不考试，只把地图摊开，点哪里回哪里。</p>
+    <ol class="intuitions">
+      <li><i>一</i><span>LLM：NTP、自监督、交叉熵、Decoder-Only。</span></li>
+      <li><i>二</i><span>RL：策略、回报、PPO clip、GRPO 组内相对。</span></li>
+      <li><i>三</i><span>RLHF：SFT 之后，DPO / PPO / GRPO 三条路。</span></li>
+      <li><i>四</i><span>多模态：ViT 看图，CLIP 对齐，ClipCap 图生文，扩散和 DALL-E2 生图。</span></li>
+    </ol>
+    <p class="cite">书 §20 · p.379</p>
+  </header>
+
+  <section class="sec" id="map">
+    <h2>四大部分，点开回看</h2>
+    <p>进度记在这台浏览器里，滚动即算读过。目录右侧会显示「读到」或「读过」。章末有自测，不锁关。</p>
+
+    <div class="demo" id="mapDemo">
+      <div class="demo-head">
+        <h3>点一部分</h3>
+        <p>三句人话，并链回该部分的第一章。</p>
+      </div>
+      <div class="demo-body">
+        <div class="book-map" id="bmap">
+          <a href="ch01.html" data-k="i"><span class="pn">I</span><span>大语言模型</span><small>p.17</small></a>
+          <a href="ch03.html" data-k="ii"><span class="pn">II</span><span>强化学习</span><small>p.47</small></a>
+          <a href="ch09.html" data-k="iii"><span class="pn">III</span><span>RLHF</span><small>p.127</small></a>
+          <a href="ch13.html" data-k="iv"><span class="pn">IV</span><span>多模态</span><small>p.219</small></a>
+        </div>
+        <p class="essence" id="mapSay" style="font-size:17px"></p>
+      </div>
+      <p class="demo-foot">链接会跳到该部分的入口章。人话先出现在下面。</p>
+    </div>
+    <p class="bridge"><strong>接下节。</strong>书 p.379 对多模态四条的提纲，做成可点列表。</p>
+  </section>
+
+  <section class="sec" id="mm">
+    <h2>书上的多模态提纲</h2>
+    <p>原书总结按面试口吻写了四条。下面按原意改成讲解，不是问答测验。</p>
+    <p class="cite">书 §20 · p.379</p>
+
+    <div class="demo" id="mmDemo">
+      <div class="demo-head">
+        <h3>点一条提纲</h3>
+      </div>
+      <div class="demo-body">
+        <div class="four-q" id="mmQ">
+          <details open>
+            <summary><span class="k">ViT</span><span>图切成 patch，加 CLS 和位置，做分类。</span></summary>
+            <p class="more">NLP / Audio / Vision Transformer 是同一套注意力，换输入。书在 MNIST 上搭过。</p>
+          </details>
+          <details>
+            <summary><span class="k">CLIP</span><span>图文两个编码器，配对余弦要高。</span></summary>
+            <p class="more">能做文搜图：图嵌入进向量库，文本嵌入去近邻检索。</p>
+          </details>
+          <details>
+            <summary><span class="k">ClipCap</span><span>CLIP 冻住，MLP 映成约 10 个 token，GPT 写字。</span></summary>
+            <p class="more">只对文本算下一 token 损失。生成模型太弱时，光训 MLP 不够。</p>
+          </details>
+          <details>
+            <summary><span class="k">扩散</span><span>正向一步加噪，反向 U-Net 去噪，生成没见过的图。</span></summary>
+            <p class="more">需要图、随机时间步、方差计划。U-Net 输入输出分辨率一致。</p>
+          </details>
+        </div>
+      </div>
+      <p class="demo-foot">DALL-E2 是扩散 + CLIP 先验的组装，提纲写在第十九章。</p>
+    </div>
+  </section>
+
+  <section class="sec" id="recap">
+    <h2>合上这本书</h2>
+    <p>从「君不见黄河」每次只多一个字，到倒立摆左右推，到偏好对和组内相对，到补丁、对比矩阵、噪声里长出加号。积木是重复的：概率、损失、别走太远、用一组样本当尺子。</p>
+    <div class="recap">
+      <ol>
+        <li>猜下一个字，本质是分类。</li>
+        <li>策略输出概率；PPO 把更新按在近端；GRPO 用组内相对省掉 Critic。</li>
+        <li>对齐人：DPO 直接吃偏好；PPO 吃 RM + 逐步 KL；GRPO/DAPO 吃规则奖励。</li>
+        <li>图也是 token。对齐用对比学习，生图用扩散。</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="quiz">
+    <h2>章末自测</h2>
+    <p>讲完了。下面几题核对本讲刚说过的概念。点选立刻看对错；做错也不会锁下一章。</p>
+    <div id="quizMount"></div>
+
+    <p class="next-chap">没有下一章。回到目录接着翻。</p>
+    <p style="margin-top:20px">
+      <a class="btn" href="index.html">回到目录</a>
+      <a class="btn btn-ghost" href="ch01.html" style="margin-left:8px">再从第一章走一遍</a>
+    </p>
+  </section>
+
+</article>
+</main>
+<footer class="site">据《大语言模型、强化学习和多模态教程》§20 改写。讲解页。章末可自测，不锁关。</footer>
+<script src="common.js"></script>
+<script src="quiz.js"></script>
+<script src="ch20.js"></script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第十七章 扩散模型背后的数学理论 · 教材讲解</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-ch" data-ch="ch17">
+
+<header class="topbar">
+  <a class="brand" href="index.html">
+    <span class="brand-seal" aria-hidden="true">讲</span>
+    <span class="brand-name">教材讲解</span>
+    <span class="brand-sub">第十七章</span>
+  </a>
+  <nav class="top-nav">
+    <a href="index.html">目录</a>
+    <a href="ch16.html">第十六章</a>
+    <a class="is-on" href="ch17.html">第十七章</a>
+    <a href="ch18.html">第十八章</a>
+  </nav>
+  <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+</header>
+
+<aside class="rail" aria-label="本章小节">
+  <p class="rail-k">CHAPTER 17</p>
+  <ol>
+    <li><a href="#intro"><b>0</b> 先抓直觉</a></li>
+    <li><a href="#fwd"><b>17.1</b> 一步到位</a></li>
+    <li><a href="#rev"><b>17.2</b> 反向没有闭式</a></li>
+    <li><a href="#recap"><b>→</b> 合上这一章</a></li>
+    <li><a href="#quiz"><b>?</b> 章末自测</a></li>
+  </ol>
+  <p class="rail-foot">对应原书 §17 · p.297–310。</p>
+</aside>
+
+<nav class="chap-jump">
+  <a href="#fwd">正向</a>
+  <a href="#rev">反向</a>
+  <a href="#quiz">自测</a>
+</nav>
+
+<main>
+<article class="article">
+
+  <header class="ch-hero" id="intro">
+    <h1>第十七章　扩散模型背后的数学理论</h1>
+    <p class="lead">上一章用手感走了一遍加噪和去噪。这一章只留两句硬的：正向可以一步跳到任意 t；反向的真实分布没有解析解，所以才训练网络。β 太大，反向会变成多峰，更难近似。</p>
+    <ol class="intuitions">
+      <li><i>一</i><span>q(x<sub>t</sub>|x<sub>t−1</sub>) 是高斯。连乘之后仍是高斯。</span></li>
+      <li><i>二</i><span>于是 x<sub>t</sub> = √ᾱ<sub>t</sub> x<sub>0</sub> + √(1−ᾱ<sub>t</sub>) ε。</span></li>
+      <li><i>三</i><span>q(x<sub>t−1</sub>|x<sub>t</sub>) 一般没有闭式，图 17.4。</span></li>
+      <li><i>四</i><span>预测噪声和预测原图是同一件事的两种说法。</span></li>
+    </ol>
+    <p class="cite">书 §17.1–17.2 · 图 17.2–17.6 · p.297–310</p>
+  </header>
+
+  <section class="sec" id="fwd">
+    <h2>17.1　正向：一步采样到 x<sub>t</sub></h2>
+    <p>每一步混入噪声，系数由 β<sub>t</sub> 管。令 α<sub>t</sub> = 1 − β<sub>t</sub>，ᾱ<sub>t</sub> 是 α 连乘。高斯相加还是高斯，所以不必从 0 走到 t，可以直接：</p>
+    <div class="formula">
+      x<sub>t</sub> = √ᾱ<sub>t</sub> x<sub>0</sub> + √(1−ᾱ<sub>t</sub>) ε，ε ∼ N(0, I)
+      <small>图 17.2–17.3 · p.298。原图的权重 √ᾱ 随 t 变小，噪声权重 √(1−ᾱ) 变大。</small>
+    </div>
+    <p class="cite">书 §17.1 · 图 17.2–17.3 · p.298</p>
+
+    <div class="demo" id="abDemo">
+      <div class="demo-head">
+        <h3>拖 t，看两份权重</h3>
+        <p>示意调度：ᾱ 从 1 降到接近 0。不是书上某一张具体表，用来建立「此消彼长」。</p>
+      </div>
+      <div class="demo-body">
+        <div class="ctl-row">
+          <label for="abT">t / T</label>
+          <input type="range" id="abT" min="0" max="100" step="1" value="30">
+          <output class="mono" id="abTo">0.30</output>
+        </div>
+        <div class="bars">
+          <div class="bar-row is-true"><span class="lab">√ᾱ x<sub>0</sub></span><div class="bar-track"><div class="bar-fill" id="abX"></div></div><span class="mono" id="abXt"></span></div>
+          <div class="bar-row"><span class="lab">√(1−ᾱ) ε</span><div class="bar-track"><div class="bar-fill" id="abE"></div></div><span class="mono" id="abEt"></span></div>
+        </div>
+        <p class="tok-meta" id="abSay"></p>
+      </div>
+      <p class="demo-foot">训练时随机抽 t，用这个公式造 x<sub>t</sub>，再让网络猜 ε。</p>
+    </div>
+    <p class="bridge"><strong>接下节。</strong>倒放为什么不能写成同样漂亮的一行？</p>
+  </section>
+
+  <section class="sec" id="rev">
+    <h2>17.2　反向没有解析解</h2>
+    <p>想从 x<sub>t</sub> 回到 x<sub>t−1</sub>，需要 q(x<sub>t−1</sub>|x<sub>t</sub>)。贝叶斯能写形式，但边缘 q(x<sub>t−1</sub>) 是数据分布——复杂、多峰。图 17.4：去噪的解析解算不了。</p>
+    <p>图 17.5：β<sub>t</sub> 大（正向噪声大），反向分布呈多峰。图 17.6：β<sub>t</sub> 小，反向接近高斯，网络才好学。所以扩散要把每一步的噪声加得很碎。</p>
+    <p>实践中网络可以预测 ε，也可以预测 x<sub>0</sub> 或均值。它们由上面那行公式连着，可以互相换算。</p>
+    <p class="cite">书 §17.2 · 图 17.4–17.7 · p.300–303</p>
+
+    <div class="demo" id="tgtDemo">
+      <div class="demo-head">
+        <h3>切换训练目标的说法</h3>
+      </div>
+      <div class="demo-body">
+        <div class="seg" id="tgtSeg">
+          <button type="button" class="is-on" data-k="eps">预测噪声 ε</button>
+          <button type="button" data-k="x0">预测原图 x<sub>0</sub></button>
+        </div>
+        <p class="tok-meta" id="tgtSay"></p>
+      </div>
+      <p class="demo-foot">两种说法对着同一行公式。工程上预测 ε 更常见，和上一章一致。</p>
+    </div>
+    <p class="bridge"><strong>下一章。</strong>无条件生成只会「随便出一张图」。加上类别或文本，才听得懂「画一只猫」。</p>
+  </section>
+
+  <section class="sec" id="recap">
+    <h2>合上这一章</h2>
+    <div class="recap">
+      <ol>
+        <li><strong>正向一步到位。</strong>x<sub>t</sub> 是原图和噪声的加权。</li>
+        <li><strong>反向无闭式。</strong>才需要 U-Net。</li>
+        <li><strong>β 要小步。</strong>反向才接近高斯。</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="quiz">
+    <h2>章末自测</h2>
+    <p>讲完了。下面几题核对本讲刚说过的概念。点选立刻看对错；做错也不会锁下一章。</p>
+    <div id="quizMount"></div>
+
+    <p class="next-chap"><strong>第十八章 条件扩散模型</strong> · 原书 p.311–336</p>
+    <p style="margin-top:20px">
+      <a class="btn" href="ch18.html">打开第十八章</a>
+      <a class="btn btn-ghost" href="index.html" style="margin-left:8px">回到目录</a>
+    </p>
+  </section>
+
+</article>
+</main>
+<footer class="site">据《大语言模型、强化学习和多模态教程》§17 改写。讲解页。章末可自测，不锁关。</footer>
+<script src="common.js"></script>
+<script src="quiz.js"></script>
+<script src="ch17.js"></script>
+</body>
+</html>

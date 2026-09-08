@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第十三章 Vision Transformer · 教材讲解</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-ch" data-ch="ch13">
+
+<header class="topbar">
+  <a class="brand" href="index.html">
+    <span class="brand-seal" aria-hidden="true">讲</span>
+    <span class="brand-name">教材讲解</span>
+    <span class="brand-sub">第十三章</span>
+  </a>
+  <nav class="top-nav">
+    <a href="index.html">目录</a>
+    <a href="ch12.html">第十二章</a>
+    <a class="is-on" href="ch13.html">第十三章</a>
+    <a href="ch14.html">第十四章</a>
+  </nav>
+  <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+</header>
+
+<aside class="rail" aria-label="本章小节">
+  <p class="rail-k">CHAPTER 13</p>
+  <ol>
+    <li><a href="#intro"><b>0</b> 先抓直觉</a></li>
+    <li><a href="#patch"><b>13.2</b> 切补丁</a></li>
+    <li><a href="#cls"><b>13.3</b> CLS 与位置</a></li>
+    <li><a href="#attn"><b>13.4</b> 看全图</a></li>
+    <li><a href="#recap"><b>→</b> 合上这一章</a></li>
+    <li><a href="#quiz"><b>?</b> 章末自测</a></li>
+  </ol>
+  <p class="rail-foot">对应原书 §13.1–13.11 · p.219–232。书在 MNIST 上从头建 ViT。</p>
+</aside>
+
+<nav class="chap-jump">
+  <a href="#patch">补丁</a>
+  <a href="#cls">CLS</a>
+  <a href="#attn">注意力</a>
+  <a href="#quiz">自测</a>
+</nav>
+
+<main>
+<article class="article">
+
+  <header class="ch-hero" id="intro">
+    <h1>第十三章　Vision Transformer</h1>
+    <p class="lead">Transformer 不只吃文字。2021 年的 ViT 把一张图切成格子，每格当成一个 token，后面的积木和 GPT 很像。论文标题就是：一张图等于 16×16 个词。书上用 MNIST 手写数字把这条流水线搭一遍。</p>
+    <ol class="intuitions">
+      <li><i>一</i><span>图先切成 patch，每块投影成一个向量。</span></li>
+      <li><i>二</i><span>前面再塞一个 CLS token，专门用来做分类。</span></li>
+      <li><i>三</i><span>每个补丁加上位置编码，否则打乱图还是同一袋块。</span></li>
+      <li><i>四</i><span>编码器里的注意力没有因果掩码：分类要看全图。</span></li>
+    </ol>
+    <p class="cite">书 §13 · 图 13.1–13.8 · p.219–232</p>
+  </header>
+
+  <section class="sec" id="patch">
+    <h2>13.2　补丁嵌入</h2>
+    <p class="why"><strong>是什么。</strong>卷积网用滤镜扫图。ViT 更粗暴：把图切成固定大小的方块，每块展平，乘一个矩阵，变成和文本 token 一样的向量。图 13.2–13.5。</p>
+    <p>书上的例子：32×32 的图，patch 8×8，得到 16 个补丁。图 13.7 左：Conv2d 完成「切块 + 投影」。</p>
+    <p class="cite">书 §13.2 · 图 13.2–13.5、13.7 · p.220–224</p>
+
+    <div class="demo" id="patchDemo">
+      <div class="demo-head">
+        <h3>拖补丁边长</h3>
+        <p>示意一张 8×8 的小图。边长 2 → 16 个 token；边长 8 → 1 个 token。</p>
+      </div>
+      <div class="demo-body">
+        <div class="ctl-row">
+          <label for="ps">patch 边长</label>
+          <input type="range" id="ps" min="1" max="8" step="1" value="2">
+          <output class="mono" id="pso">2</output>
+        </div>
+        <div class="patch-grid" id="pgrid"></div>
+        <p class="tok-meta" id="pmeta"></p>
+      </div>
+      <p class="demo-foot">真实 ViT 常用 16×16 的补丁切 224 的图，得到 196 个图像 token。这里缩小只为能点。</p>
+    </div>
+    <p class="bridge"><strong>接下节。</strong>光有一袋补丁还不够。要标明谁在左上角，还要一个「代表全图」的座位。</p>
+  </section>
+
+  <section class="sec" id="cls">
+    <h2>13.3　CLS 和位置编码</h2>
+    <p class="why"><strong>是什么。</strong>在补丁序列最前面加一个可学习的分类 token（CLS）。经过编码器后，用 CLS 的输出接分类头。每个补丁还要加位置编码，告诉模型这块来自图的哪一格。图 13.6、13.7 右。</p>
+    <p class="why"><strong>为什么要位置。</strong>注意力本身不认顺序。没有位置，把补丁打乱，模型看见的是同一袋向量，数字 6 和 9 更分不清。</p>
+    <p class="cite">书 §13.3 · 图 13.6–13.7 · p.222–224</p>
+
+    <div class="demo" id="clsDemo">
+      <div class="demo-head">
+        <h3>加上 CLS 和编号</h3>
+      </div>
+      <div class="demo-body">
+        <div class="chips" id="clsChips"></div>
+        <p class="tok-meta" id="clsSay">还没加。现在只是一袋补丁。</p>
+        <div class="ctl-row">
+          <button type="button" class="btn" id="clsAdd">加上 CLS 和位置</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="clsRst">拆掉</button>
+        </div>
+      </div>
+      <p class="demo-foot">位置可以是可学习的查找表，和 GPT-2 的位置嵌入是同一类东西。</p>
+    </div>
+    <p class="bridge"><strong>接下节。</strong>这些 token 进 Transformer 编码器。和第二章不同：这里允许互相看见。</p>
+  </section>
+
+  <section class="sec" id="attn">
+    <h2>13.4–13.7　看全图的注意力</h2>
+    <p>图 13.8：Q、K、V 仍在。但做分类时没有「不许看未来」——未来这个词对图没有意义。每个补丁可以看其他所有补丁，CLS 也可以看全图，再汇总成类别。</p>
+    <p>后面的节（编码器、训练循环、MNIST 评估）是把第二章已经见过的积木接到图像上。损失仍是分类交叉熵，只不过类别是 0–9。</p>
+    <p class="cite">书 §13.4–13.11 · 图 13.8 · p.224–232</p>
+
+    <div class="demo" id="attDemo">
+      <div class="demo-head">
+        <h3>点一个补丁，看它能看谁</h3>
+        <p>分类任务：全部高亮。对比：若误加因果掩码，只能看编号更小的块。</p>
+      </div>
+      <div class="demo-body">
+        <div class="ctl-row">
+          <button type="button" class="btn btn-sm" id="attFull">看全图</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="attCausal">误加因果掩码</button>
+        </div>
+        <div class="patch-grid" id="agrid" style="grid-template-columns:repeat(4,1fr);width:min(100%,200px)"></div>
+        <p class="tok-meta" id="asay"></p>
+      </div>
+      <p class="demo-foot">点格子选提问者。ViT 分类应当看全图。</p>
+    </div>
+    <p class="bridge"><strong>下一章。</strong>图像编码器和文本编码器对坐，把图和字拉到同一空间：CLIP。</p>
+  </section>
+
+  <section class="sec" id="recap">
+    <h2>合上这一章</h2>
+    <div class="recap">
+      <ol>
+        <li><strong>切补丁。</strong>图变成 token 序列。</li>
+        <li><strong>CLS + 位置。</strong>分类座位，以及「这块从哪来」。</li>
+        <li><strong>无因果掩码。</strong>分类要看全图。</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="quiz">
+    <h2>章末自测</h2>
+    <p>讲完了。下面几题核对本讲刚说过的概念。点选立刻看对错；做错也不会锁下一章。</p>
+    <div id="quizMount"></div>
+
+    <p class="next-chap"><strong>第十四章 CLIP</strong> · 原书 p.233–250</p>
+    <p style="margin-top:20px">
+      <a class="btn" href="ch14.html">打开第十四章</a>
+      <a class="btn btn-ghost" href="index.html" style="margin-left:8px">回到目录</a>
+    </p>
+  </section>
+
+</article>
+</main>
+<footer class="site">据《大语言模型、强化学习和多模态教程》§13 改写。讲解页。章末可自测，不锁关。</footer>
+<script src="common.js"></script>
+<script src="quiz.js"></script>
+<script src="ch13.js"></script>
+</body>
+</html>

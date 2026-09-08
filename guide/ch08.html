@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第八章 组相对策略优化（GRPO） · 教材讲解</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-ch" data-ch="ch08">
+
+<header class="topbar">
+  <a class="brand" href="index.html">
+    <span class="brand-seal" aria-hidden="true">讲</span>
+    <span class="brand-name">教材讲解</span>
+    <span class="brand-sub">第八章</span>
+  </a>
+  <nav class="top-nav">
+    <a href="index.html">目录</a>
+    <a href="ch07.html">第七章</a>
+    <a class="is-on" href="ch08.html">第八章</a>
+    <a href="ch09.html">第九章</a>
+  </nav>
+  <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+</header>
+
+<aside class="rail" aria-label="本章小节">
+  <p class="rail-k">CHAPTER 8</p>
+  <ol>
+    <li><a href="#intro"><b>0</b> 先抓直觉</a></li>
+    <li><a href="#idea"><b>8.1</b> 组内相对</a></li>
+    <li><a href="#pole"><b>8.2</b> 倒立摆</a></li>
+    <li><a href="#recap"><b>→</b> 合上这一章</a></li>
+    <li><a href="#quiz"><b>?</b> 章末自测</a></li>
+  </ol>
+  <p class="rail-foot">对应原书 §8.1–8.2 · p.119–125。</p>
+</aside>
+
+<nav class="chap-jump">
+  <a href="#idea">原理</a>
+  <a href="#pole">倒立摆</a>
+  <a href="#quiz">自测</a>
+</nav>
+
+<main>
+<article class="article">
+
+  <header class="ch-hero" id="intro">
+    <h1>第八章　组相对策略优化（GRPO）</h1>
+    <p class="lead">PPO 要一张价值网当 Critic。GRPO 换了个主意：同一起点多采几条轨迹，用组里的平均和标准差当尺子，看谁相对更好。优势不再来自 V(s)，而来自「跟哥几个比」。</p>
+    <ol class="intuitions">
+      <li><i>一</i><span>Group Relative：一组轨迹互相当基线。</span></li>
+      <li><i>二</i><span>不必训练价值网络。省参数、省显存。</span></li>
+      <li><i>三</i><span>一条轨迹上每个动作，先分到<strong>同一条</strong>组内优势。图 8.1。</span></li>
+      <li><i>四</i><span>更新仍用 PPO 那套 clip，外加可选的 KL(π∥π<sub>ref</sub>)。</span></li>
+    </ol>
+    <p class="cite">书 §8.1–8.2 · p.119–125</p>
+  </header>
+
+  <section class="sec" id="idea">
+    <h2>8.1　原理：跟组里的平均比</h2>
+    <p class="why"><strong>是什么。</strong>旧策略 π<sub>old</sub> 采 G 条轨迹（G 比如 8、10）。每条有一个回报。组内均值 μ、标准差 σ。第 i 条的相对优势：</p>
+    <div class="formula">
+      A<sub>i</sub> = (r<sub>i</sub> − μ) / σ
+      <small>再赋给这条轨迹里的每个动作 A_{τᵢ,t}。图 8.1 · p.121：动作的优势 = 所在轨迹的组内优势。</small>
+    </div>
+    <p>目标函数式 (8.1) 看起来像 PPO：比值 p = π<sub>θ</sub>/π<sub>old</sub>，取 min(p A, clip(p, 1−ε, 1+ε) A)，再减 β KL(π<sub>θ</sub>∥π<sub>ref</sub>)。π<sub>ref</sub> 是冻结的参考模型。</p>
+    <p class="why"><strong>为什么能省 Critic。</strong>价值网本来是在问「这个状态平均能拿多少」。一组同起点的轨迹，经验均值就是这个问题的蒙特卡洛答案。比得相对好的往上拧，相对差的往下拧。</p>
+    <p class="cite">书 §8.1 · 式 (8.1) · 图 8.1 · p.119–121</p>
+
+    <div class="demo" id="grpDemo">
+      <div class="demo-head">
+        <h3>四条轨迹，算组内优势</h3>
+        <p>点一条，看它相对平均是高还是低。拖回报会重算 μ、σ。</p>
+      </div>
+      <div class="demo-body">
+        <div class="group-list" id="grpList"></div>
+        <p class="tok-meta" id="grpMeta"></p>
+        <p class="essence" id="grpSay" style="font-size:16px"></p>
+      </div>
+      <p class="demo-foot">σ 接近 0 时（四条几乎一样好），相对优势没意义，更新也接近 0——大家都差不多，不必乱拧。</p>
+    </div>
+    <p class="bridge"><strong>接下节。</strong>书上用 GRPO 玩倒立摆：同一初始状态滚一组回合，比谁撑得久。</p>
+  </section>
+
+  <section class="sec" id="pole">
+    <h2>8.2　倒立摆上的一组回合</h2>
+    <p class="why"><strong>是什么。</strong>把「一组轨迹」换成倒立摆：同一套策略，开 G 局。有的 5 步就倒，有的撑到 40 步。撑得久的那局，整条轨迹上的左右推，都分到正优势；倒得快的那局，整条都是负优势。</p>
+    <p>这当然比逐步 Critic 更粗：一局里某一步其实推得很好，也会被整局分数拖累。换来的是实现简单。第十二章把同一思想用到 LLM：同一道题生成 G 个回答。</p>
+    <p class="cite">书 §8.2 · p.120–125</p>
+    <p class="bridge"><strong>合上第二部分。</strong>从循环、贝尔曼，走到策略梯度、PPO、GRPO。下一章把这些算法接到大语言模型的训练流程上。</p>
+  </section>
+
+  <section class="sec" id="recap">
+    <h2>合上这一章</h2>
+    <div class="recap">
+      <ol>
+        <li><strong>一组轨迹。</strong>均值和标准差当尺子。</li>
+        <li><strong>不训练 V。</strong>组内相对就是基线。</li>
+        <li><strong>动作共享轨迹优势。</strong>图 8.1。</li>
+        <li><strong>clip + 可选 KL</strong> 仍在，近端没有丢。</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="quiz">
+    <h2>章末自测</h2>
+    <p>讲完了。下面几题核对本讲刚说过的概念。点选立刻看对错；做错也不会锁下一章。</p>
+    <div id="quizMount"></div>
+
+    <p class="next-chap"><strong>第九章 大语言模型训练概述</strong> · 原书 p.127–132 · 预训练 → SFT → RLHF</p>
+    <p style="margin-top:20px">
+      <a class="btn" href="ch09.html">打开第九章</a>
+      <a class="btn btn-ghost" href="index.html" style="margin-left:8px">回到目录</a>
+    </p>
+  </section>
+
+</article>
+</main>
+<footer class="site">据《大语言模型、强化学习和多模态教程》§8.1–8.2 改写。讲解页。章末可自测，不锁关。</footer>
+<script src="common.js"></script>
+<script src="quiz.js"></script>
+<script src="ch08.js"></script>
+</body>
+</html>

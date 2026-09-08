@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第十一章 使用 PPO 微调大语言模型 · 教材讲解</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-ch" data-ch="ch11">
+
+<header class="topbar">
+  <a class="brand" href="index.html">
+    <span class="brand-seal" aria-hidden="true">讲</span>
+    <span class="brand-name">教材讲解</span>
+    <span class="brand-sub">第十一章</span>
+  </a>
+  <nav class="top-nav">
+    <a href="index.html">目录</a>
+    <a href="ch10.html">第十章</a>
+    <a class="is-on" href="ch11.html">第十一章</a>
+    <a href="ch12.html">第十二章</a>
+  </nav>
+  <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+</header>
+
+<aside class="rail" aria-label="本章小节">
+  <p class="rail-k">CHAPTER 11</p>
+  <ol>
+    <li><a href="#intro"><b>0</b> 先抓直觉</a></li>
+    <li><a href="#three"><b>11.1</b> InstructGPT 三步</a></li>
+    <li><a href="#rt"><b>11.2</b> 即时奖励 R<sub>t</sub></a></li>
+    <li><a href="#recap"><b>→</b> 合上这一章</a></li>
+    <li><a href="#quiz"><b>?</b> 章末自测</a></li>
+  </ol>
+  <p class="rail-foot">对应原书 §11.1–11.3 · p.159–179。</p>
+</aside>
+
+<nav class="chap-jump">
+  <a href="#three">三步</a>
+  <a href="#rt">R<sub>t</sub></a>
+  <a href="#quiz">自测</a>
+</nav>
+
+<main>
+<article class="article">
+
+  <header class="ch-hero" id="intro">
+    <h1>第十一章　使用 PPO 微调大语言模型</h1>
+    <p class="lead">复刻 InstructGPT 的骨架。倒立摆里每一步奖励是 1；LLM 里每一步动作是吐一个 token，奖励模型却只给<strong>整段补全</strong>一个分。这一章的关键：怎么把整段分数和逐步 KL 拆成每个 token 的 R<sub>t</sub>。</p>
+    <ol class="intuitions">
+      <li><i>一</i><span>三步：SFT → 奖励模型 → PPO。</span></li>
+      <li><i>二</i><span>RM 看完整回答打一个分，不是每字 +1。</span></li>
+      <li><i>三</i><span>eos 之前：R<sub>t</sub> 主要是对参考模型的 KL 惩罚。</span></li>
+      <li><i>四</i><span>最后一个 token：再加上 RM 的分。</span></li>
+    </ol>
+    <p class="cite">书 §11.1–11.3 · p.159–179</p>
+  </header>
+
+  <section class="sec" id="three">
+    <h2>11.1　InstructGPT 三步</h2>
+    <p class="why"><strong>Step 1 SFT。</strong>提示词配人工写的回复。这是创作，不是随便标猫狗。得到一个会按指令说话的模型。</p>
+    <p class="why"><strong>Step 2 RM。</strong>把同一提示词丢给 SFT，生成 4–9 个回复，人排序。再两两取出，训练奖励模型：学会「哪段更好」。这就是 Human Feedback。图 11.4。</p>
+    <p class="why"><strong>Step 3 PPO。</strong>策略就是 LLM。生成一段，RM 打分，用第五章的 clip 更新。更新时还要看每个 token 和 SFT 参考模型差多远，差太远就罚——防过度优化（只会讨好 RM、说胡话）。</p>
+    <p class="cite">书 §11.1 · 图 11.1 · p.159–160</p>
+
+    <div class="demo" id="threeDemo">
+      <div class="demo-head">
+        <h3>点一步</h3>
+      </div>
+      <div class="demo-body">
+        <div class="flow" id="threeFlow">
+          <button type="button" class="is-on" data-k="sft"><b>1 SFT</b><small>人工写回复</small></button>
+          <button type="button" data-k="rm"><b>2 RM</b><small>排序打分器</small></button>
+          <button type="button" data-k="ppo"><b>3 PPO</b><small>clip + KL</small></button>
+        </div>
+        <p class="tok-meta" id="threeSay"></p>
+      </div>
+      <p class="demo-foot">三步顺序不能倒：没有 SFT，RM 看的回复太烂；没有 RM，PPO 没有「好不好」的标尺。</p>
+    </div>
+    <p class="bridge"><strong>接下节。</strong>PPO 公式里的优势要用逐步奖励 R<sub>t</sub>。LLM 里 R<sub>t</sub> 从哪来？</p>
+  </section>
+
+  <section class="sec" id="rt">
+    <h2>11.2　即时奖励 R<sub>t</sub> 怎么拼</h2>
+    <p>动作 = 输出一个 token。图 11.2 问：针对这一个 token，给什么 R<sub>t</sub>？图 11.3：RM 是看完整补全才吐一个标量，比如 0.9 分。</p>
+    <p>InstructGPT 的做法分两种位置：</p>
+    <div class="formula">
+      非结束 token：R<sub>t</sub> = −β log ( π<sub>θ</sub>(y<sub>t</sub>|x,y<sub>&lt;t</sub>) / π<sub>ref</sub>(y<sub>t</sub>|x,y<sub>&lt;t</sub>) )
+      <small>式 (11.2) · p.161。这就是逐步 KL 惩罚：这一步比参考模型更「偏」，就扣分。</small>
+    </div>
+    <p>到了 &lt;eos&gt; 那一步，把 RM 的整段分数加进去。于是：中间几步负责「别跑丢」，最后一步负责「这段话好不好」。图 11.5 用「这本书 / 真好看」做过演示。</p>
+    <p class="cite">书 §11.2 · 图 11.2–11.3、11.5 · 式 (11.2) · p.160–162、p.172</p>
+
+    <div class="demo" id="rtDemo">
+      <div class="demo-head">
+        <h3>一串 token 上的 R<sub>t</sub></h3>
+        <p>补全「真好看」。拖 β 和 RM 分。中间格只有 KL 惩罚，最后一格加上 RM。</p>
+      </div>
+      <div class="demo-body">
+        <div class="ctl-row">
+          <label for="rtB">β</label>
+          <input type="range" id="rtB" min="0" max="1" step="0.05" value="0.20">
+          <output class="mono" id="rtBo">0.20</output>
+        </div>
+        <div class="ctl-row">
+          <label for="rtRm">RM 分数</label>
+          <input type="range" id="rtRm" min="-1" max="2" step="0.1" value="0.9">
+          <output class="mono" id="rtRmo">0.9</output>
+        </div>
+        <div class="traj" id="rtTraj"></div>
+        <p class="tok-meta" id="rtSay"></p>
+      </div>
+      <p class="demo-foot">教学用的逐步 KL 是假数，只为看清「惩罚在每一步、分数在最后一步」。真正计算用的是两个模型在该 token 上的 log 概率差。</p>
+    </div>
+    <p class="bridge"><strong>下一章。</strong>不要 RM、不要 Critic：同一道题生成一组回答，用规则给分，GRPO / DAPO。</p>
+  </section>
+
+  <section class="sec" id="recap">
+    <h2>合上这一章</h2>
+    <div class="recap">
+      <ol>
+        <li><strong>三步。</strong>SFT、RM、PPO。</li>
+        <li><strong>RM 看整段。</strong>不是倒立摆那种逐步 +1。</li>
+        <li><strong>R<sub>t</sub>。</strong>中间 KL 惩罚，eos 加上 RM 分。β 控制别离 SFT 太远。</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="quiz">
+    <h2>章末自测</h2>
+    <p>讲完了。下面几题核对本讲刚说过的概念。点选立刻看对错；做错也不会锁下一章。</p>
+    <div id="quizMount"></div>
+
+    <p class="next-chap"><strong>第十二章 使用 GRPO 微调大语言模型</strong> · 原书 p.181–217</p>
+    <p style="margin-top:20px">
+      <a class="btn" href="ch12.html">打开第十二章</a>
+      <a class="btn btn-ghost" href="index.html" style="margin-left:8px">回到目录</a>
+    </p>
+  </section>
+
+</article>
+</main>
+<footer class="site">据《大语言模型、强化学习和多模态教程》§11.1–11.3 改写。讲解页。章末可自测，不锁关。</footer>
+<script src="common.js"></script>
+<script src="quiz.js"></script>
+<script src="ch11.js"></script>
+</body>
+</html>

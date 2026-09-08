@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第二章 GPT-2 · 教材讲解</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-ch" data-ch="ch02">
+
+<header class="topbar">
+  <a class="brand" href="index.html">
+    <span class="brand-seal" aria-hidden="true">讲</span>
+    <span class="brand-name">教材讲解</span>
+    <span class="brand-sub">第二章</span>
+  </a>
+  <nav class="top-nav">
+    <a href="index.html">目录</a>
+    <a href="ch01.html">第一章</a>
+    <a class="is-on" href="ch02.html">第二章</a>
+    <a href="ch03.html">第三章</a>
+  </nav>
+  <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+</header>
+
+<aside class="rail" aria-label="本章小节">
+  <p class="rail-k">CHAPTER 2</p>
+  <ol>
+    <li><a href="#intro"><b>0</b> 把积木拆开</a></li>
+    <li><a href="#bpe"><b>2.1.1</b> 分词</a></li>
+    <li><a href="#data"><b>2.1.1</b> 数据集</a></li>
+    <li><a href="#attn"><b>2.1.2</b> 注意力</a></li>
+    <li><a href="#ffn"><b>2.1.2</b> 前馈</a></li>
+    <li><a href="#train"><b>2.2</b> 训练循环</a></li>
+    <li><a href="#ckpt"><b>2.3</b> 装上现成权重</a></li>
+    <li><a href="#recap"><b>→</b> 合上这一章</a></li>
+    <li><a href="#quiz"><b>?</b> 章末自测</a></li>
+  </ol>
+  <p class="rail-foot">对应原书 §2.1–2.3 · p.21–43。讲解页，不是把 gpt_model.py 抄一遍。</p>
+</aside>
+
+<nav class="chap-jump" aria-label="跳转小节">
+  <a href="#bpe">分词</a>
+  <a href="#data">数据集</a>
+  <a href="#attn">注意力</a>
+  <a href="#ffn">前馈</a>
+  <a href="#train">训练</a>
+  <a href="#ckpt">权重</a>
+  <a href="#quiz">自测</a>
+</nav>
+
+<main>
+<article class="article">
+
+  <header class="ch-hero" id="intro">
+    <h1>第二章　GPT-2</h1>
+    <p class="lead">第一章把 LLM 收成五个直觉。这一章对着 GPT-2 把积木拆开：字怎么切成编号、编号怎么做成训练对、注意力怎么互相看、前馈怎么自己想、训练循环四步怎么拧参数。最后：别人已经走完下山，你可以把现成的权重装进去。</p>
+    <ol class="intuitions">
+      <li><i>一</i><span>tiktoken 把文本切成编号。token 不是字，也不是单词。</span></li>
+      <li><i>二</i><span>Dataset 用滑动窗口切出（输入，目标）；DataLoader 一次取出一个 batch。</span></li>
+      <li><i>三</i><span>注意力：Q 提问、K 名牌、V 口袋。因果掩码不许偷看未来。</span></li>
+      <li><i>四</i><span>前馈：每个位置自己消化。开会时先听，再想。</span></li>
+      <li><i>五</i><span>训练一步 = 前向 → 损失 → backward → 更新。</span></li>
+    </ol>
+    <p class="cite">书 §2.1–2.3 · p.21–43 · 代码在 gpt_model.py、gpt_train.py</p>
+  </header>
+
+  <section class="sec" id="bpe">
+    <h2>2.1.1　分词：tiktoken 在干什么</h2>
+    <p class="why"><strong>是什么。</strong>模型不吃汉字，也不吃英文字母。它吃整数。分词器（tokenizer）负责两件事：文本 → 编号列表（encode），编号列表 → 文本（decode）。GPT-2 用的库叫 <span class="mono">tiktoken</span>，词表大约 50257 项。</p>
+    <p class="why"><strong>为什么要切。</strong>如果每个汉字、每个英文单词都独占一项，词表会爆炸，罕见词还没有编号。BPE（Byte Pair Encoding）的办法：先按字节/字符切开，再把经常一起出现的两段反复合并。常见词合成一块，罕见词拆开拼。空格在 GPT-2 里常常粘在下一个英文词前面，所以「␣I」是一个 token，不是「空格 + I」。</p>
+    <p>书上图 2.1 就是这一步：一段话变成一串 id。下面的演示是<strong>教学用近似</strong>，用来建立直觉，不是完整的 tiktoken 词表。</p>
+    <p class="cite">书 §2.1.1 · 图 2.1 · p.21–22</p>
+
+    <div class="demo" id="tokDemo">
+      <div class="demo-head">
+        <h3>输入一句话，看它被切开</h3>
+        <p>改文字或点例句。每个芯片是一个 token，右上角是教学用的假 id。</p>
+      </div>
+      <div class="demo-body">
+        <div class="seg" id="tokPresets" role="tablist" aria-label="例句"></div>
+        <label for="tokText" class="cite">文本</label>
+        <input type="text" class="tok-input" id="tokText" maxlength="80" value="Hello, I am" autocomplete="off">
+        <div class="chips" id="tokChips" style="margin-top:12px"></div>
+        <p class="tok-meta" id="tokMeta"></p>
+      </div>
+      <p class="demo-foot">真正的 <span class="mono">tiktoken.get_encoding("gpt2")</span> 按 UTF-8 字节做 BPE。中文一个字常常不止一个 token。本章中文例句仍按字切开，只为看清后面的窗口，不假装自己是官方词表。</p>
+    </div>
+
+    <h3>合并是怎么发生的</h3>
+    <p>BPE 训练时：数一数哪两个相邻片段最常一起出现，把它们合成一个新符号，再数、再合。推理时按合并表从长到短匹配。点「下一步合并」，看 <span class="mono">lower</span> 怎么从五个字母收成一个词。</p>
+
+    <div class="demo" id="bpeDemo">
+      <div class="demo-head">
+        <h3>BPE 合并：lower</h3>
+        <p>经典小例子。真实词表有几万条合并规则，道理一样。</p>
+      </div>
+      <div class="demo-body">
+        <div id="bpeRows"></div>
+        <div class="ctl-row" style="margin-top:12px">
+          <button type="button" class="btn" id="bpeNext">下一步合并</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="bpeReset">拆回字母</button>
+          <span class="mono" id="bpeStep" style="color:var(--faint);font-size:13px"></span>
+        </div>
+      </div>
+      <p class="demo-foot" id="bpeFoot"></p>
+    </div>
+    <p class="bridge"><strong>接下节。</strong>编号有了。怎么切成模型要吃的（输入，目标）对？滑动窗口 + DataLoader。</p>
+  </section>
+
+  <section class="sec" id="data">
+    <h2>2.1.1　Dataset 和 DataLoader</h2>
+    <p class="why"><strong>是什么。</strong>第一章表 1.1 已经切过一对一对。代码里这件事由 <span class="mono">GPTDatasetV1</span> 做：先 <span class="mono">tokenizer.encode</span> 整段文本，再用滑动窗口切成重叠的短序列。每一条样本是两串同样长的 id：<strong>input</strong> 和<strong>向右错开一位的 target</strong>。</p>
+    <p class="why"><strong>为什么要重叠（stride）。</strong><span class="mono">max_length</span> 是窗口里能看见的 token 数，对应模型的上下文长度。<span class="mono">stride</span> 是每次窗口往右跳几步。stride 小于 max_length，窗口会重叠，同一段话能切出更多样本，上下文的衔接也更密。DataLoader 再按 <span class="mono">batch_size</span> 把几条样本叠成一摞，送给 GPU。</p>
+    <p>人话：Dataset 是一本切好的练习册；DataLoader 是每次从练习册抽几页订成一本小册子递到桌上。</p>
+    <p class="cite">书 §2.1.1 · 图 2.2 · p.22–23</p>
+
+    <div class="demo" id="dlDemo">
+      <div class="demo-head">
+        <h3>滑动窗口切练习册</h3>
+        <p>文本仍用「君不见黄河之水天上来」，按字编号 0–9。拖窗口长度和步长，看切出几条、会不会重叠。</p>
+      </div>
+      <div class="demo-body">
+        <div class="ctl-row">
+          <label for="dlL">max_length</label>
+          <input type="range" id="dlL" min="3" max="8" step="1" value="5">
+          <output class="mono" id="dlLo">5</output>
+        </div>
+        <div class="ctl-row">
+          <label for="dlS">stride</label>
+          <input type="range" id="dlS" min="1" max="6" step="1" value="2">
+          <output class="mono" id="dlSo">2</output>
+        </div>
+        <div class="windows" id="dlWins"></div>
+        <p class="tok-meta" id="dlMeta"></p>
+        <div class="batch" id="dlBatch"></div>
+      </div>
+      <p class="demo-foot">代码里：<span class="mono">input_chunk = token_ids[i : i+max_length]</span>，<span class="mono">target_chunk = token_ids[i+1 : i+max_length+1]</span>。和第一章图 1.2 是同一件事，只是窗口可以重叠，并且一次取出一个 batch。</p>
+    </div>
+    <p class="bridge"><strong>接下节。</strong>编号进模型之前先变成向量。真正让两个相同的「我」分道扬镳的，是注意力。</p>
+  </section>
+
+  <section class="sec" id="attn">
+    <h2>2.1.2　注意力：Q、K、V 和因果掩码</h2>
+    <p class="why"><strong>是什么。</strong>词嵌入只取决于 token id，位置嵌入只取决于下标。书上举过：「我是小明」和「我是莎士比亚」里，两个「我」的嵌入加位置是一样的。要让它们后来不一样，得靠后面的字来改前面的表示。这件事叫<strong>自注意力</strong>。</p>
+    <p class="why"><strong>为什么是 Q、K、V。</strong>把每个位置想成一个人。</p>
+    <ul class="why" style="padding-left:1.2em">
+      <li><strong>Q（query）</strong>：我现在在找什么。提问。</li>
+      <li><strong>K（key）</strong>：我胸前的名牌。别人拿问题来对名牌。</li>
+      <li><strong>V（value）</strong>：我口袋里真正要分享的内容。</li>
+    </ul>
+    <p>对名牌（Q 点乘 K），得到「该听谁多少」；再用这些权重去口袋里拿东西（加权 V）。多头 = 同时开好几组目光，有的看邻字，有的看远距搭配。公式在书 2.1.2.5，这里先把比喻玩会。</p>
+    <p class="cite">书 §2.1.2.2–2.1.2.5 · p.26–32</p>
+
+    <div class="demo" id="qkvDemo">
+      <div class="demo-head">
+        <h3>点一个字，看它在问谁</h3>
+        <p>先点 Q / K / V 看比喻，再点句子里的一个字当提问者。条形是它分给每个人的注意力（教学用小数，不是真实 GPT-2）。</p>
+      </div>
+      <div class="demo-body">
+        <div class="qkv" id="qkvCards">
+          <button type="button" data-role="q" class="is-on"><b>Q 提问</b><small>我在找什么。点句子里的一个字，就是这个人在提问。</small></button>
+          <button type="button" data-role="k"><b>K 名牌</b><small>每个人胸前挂着「我是谁」。提问拿名牌来对。</small></button>
+          <button type="button" data-role="v"><b>V 口袋</b><small>对上之后，按匹配程度从别人口袋里拿内容。</small></button>
+        </div>
+        <p class="cite" style="margin-bottom:8px">句子：岸边有银行</p>
+        <div class="sent-tok" id="attnToks"></div>
+        <div class="bars" id="attnBars"></div>
+        <p class="tok-meta" id="attnSay"></p>
+      </div>
+      <p class="demo-foot">「行」提问时，票会更多地投给「银」——把「银行」合成一个意思。这就是书里 bank / river 例子的中文版：注意力先找到该听谁，前馈再决定把它理解成什么。</p>
+    </div>
+
+    <h3>两个「我」怎样被分开</h3>
+    <p>嵌入阶段，两句里的「我」完全相同。点「看一眼后面」，让「我」去注意句尾那个名字。表示就被后面的字拉开了。</p>
+
+    <div class="demo" id="woDemo">
+      <div class="demo-head">
+        <h3>我是小明 / 我是莎士比亚</h3>
+        <p>同一套嵌入。差别来自注意力看见了不同的后面。</p>
+      </div>
+      <div class="demo-body">
+        <div class="two-sent" id="woSents">
+          <div class="col" data-s="0">
+            <span class="k">句子 A</span>
+            <div class="chips" id="woA"></div>
+            <p class="tok-meta" id="woAmeta">「我」还没看后面。</p>
+          </div>
+          <div class="col" data-s="1">
+            <span class="k">句子 B</span>
+            <div class="chips" id="woB"></div>
+            <p class="tok-meta" id="woBmeta">「我」还没看后面。</p>
+          </div>
+        </div>
+        <button type="button" class="btn" id="woRun">看一眼后面</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="woReset">复原嵌入</button>
+      </div>
+      <p class="demo-foot">书 p.26：相同 token id、相同位置 → 嵌入一样。语义差在 Transformer 模块里被注意力拉开。</p>
+    </div>
+
+    <h3>因果掩码：不许偷看还没写的字</h3>
+    <p>Decoder-Only 的规矩：写到第 k 个位置，只能看 0 到 k，不能看 k 以后。实现上，把上三角的注意力分数填成 −∞，softmax 之后那些位置的权重就是 0。关掉掩码，模型就会在考试时带着答案进场。</p>
+
+    <div class="demo" id="maskDemo">
+      <div class="demo-head">
+        <h3>5 × 5 的目光</h3>
+        <p>行是提问者，列是被看的人。点一行。斜纹格子是未来，被掩掉。</p>
+      </div>
+      <div class="demo-body">
+        <div class="ctl-row">
+          <button type="button" class="btn btn-sm" id="maskOn">因果掩码开着</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="maskOff">关掉掩码（作弊）</button>
+        </div>
+        <div class="mask" id="maskGrid" role="img" aria-label="因果掩码示意"></div>
+        <p class="tok-meta" id="maskSay"></p>
+      </div>
+      <p class="demo-foot">代码：<span class="mono">attn_scores.masked_fill_(mask_bool, -inf)</span>，然后 <span class="mono">softmax(scores / sqrt(head_dim))</span>。除以根号是为了点积不要太大，softmax 才分得开。</p>
+    </div>
+    <p class="bridge"><strong>接下节。</strong>听完别人，每个位置还要自己想一想。那是前馈网络。</p>
+  </section>
+
+  <section class="sec" id="ffn">
+    <h2>2.1.2　前馈网络：听完之后自己消化</h2>
+    <p class="why"><strong>是什么。</strong>Transformer Block 里第二件大事。注意力让 token 之间通信；FFN 对<strong>每个位置单独</strong>做一次非线性变换。同一套参数，互不交谈。</p>
+    <p class="why"><strong>为什么需要它。</strong>没有 FFN，模型更像在反复混合上下文，缺少「想一想」的非线性。书里的比喻：Attention 是开会时听取大家意见，FFN 是自己消化一下。只听不想，会议纪要热闹，决策不一定靠谱。</p>
+    <p>常见结构：把维度从 d<sub>model</sub>（768）升到大约 4 倍（3072），过 GELU，再压回 768。升维是为了在更大的空间里修细节，不是为了变大。FFN 的参数量大约是注意力的两倍，所以它往往也承担很多「模式记忆」。</p>
+    <p class="cite">书 §2.1.2.6 · 式 (2.2)–(2.6) · p.33–34</p>
+
+    <div class="demo" id="ffnDemo">
+      <div class="demo-head">
+        <h3>一个 token 走过 FFN</h3>
+        <p>点「加工一次」。左边是注意力刚聚合完的「行」，右边被推到「银行机构」那一侧。</p>
+      </div>
+      <div class="demo-body">
+        <div class="ffn-pipe">
+          <div class="box"><b>768</b>听完的向量</div>
+          <span class="arr">→</span>
+          <div class="box"><b>3072</b>升维</div>
+          <span class="arr">→</span>
+          <div class="box"><b>GELU</b>非线性</div>
+          <span class="arr">→</span>
+          <div class="box"><b>768</b>压回来</div>
+        </div>
+        <p class="cite">例句切换</p>
+        <div class="seg" id="ffnSeg">
+          <button type="button" class="is-on" data-ex="0">岸边有银行</button>
+          <button type="button" data-ex="1">把钱存进银行</button>
+        </div>
+        <p class="tok-meta" id="ffnBefore">注意力让「行」看见了「岸 / 银」。还没自己想。</p>
+        <p class="essence" id="ffnAfter" style="display:none"></p>
+        <div class="ctl-row" style="margin-top:12px">
+          <button type="button" class="btn" id="ffnRun">加工一次</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="ffnReset">回到听完</button>
+        </div>
+      </div>
+      <p class="demo-foot">书上英文例子：<span class="mono">The bank is near the river</span> vs <span class="mono">I deposited money in the bank</span>。注意力找到该听谁，FFN 把表示推进「河岸」或「金融机构」。这是简化，但直觉有用。</p>
+    </div>
+    <p>每个 Block 的顺序，对照图 1.3 和代码：先 LN → 注意力 → Dropout → 加残差；再 LN → FFN → Dropout → 加残差。12 层重复。形状始终是 (batch, 长度, 768)，所以才叠得起来。</p>
+    <p class="bridge"><strong>接下节。</strong>积木会算了。训练时这套积木怎么被拧？四行 Python。</p>
+  </section>
+
+  <section class="sec" id="train">
+    <h2>2.2　训练循环：前向 → 损失 → backward → 更新</h2>
+    <p class="why"><strong>是什么。</strong>书里 <span class="mono">train_model_simple</span> 的核心只有四行：把上一批梯度清掉，前向算出损失，反向求出每个参数的梯度，优化器按梯度改参数。周而复始。</p>
+    <p class="why"><strong>为什么是这个顺序。</strong>不清梯度，两批的导数会叠在一起。不 backward，就不知道往哪拧。不 step，数字原地不动。AdamW 是第一章点过的那种「带记忆的下山」；这里只要看见它被调用。</p>
+    <div class="formula">
+      optimizer.zero_grad()<br>
+      loss = calc_loss_batch(input_batch, target_batch, model, device)<br>
+      loss.backward()<br>
+      optimizer.step()
+      <small>书 §2.2 · p.38。损失仍是第一章的交叉熵：logits 拉平后对 target 算 −log。</small>
+    </div>
+    <p class="cite">书 §2.2 · p.36–41</p>
+
+    <div class="demo" id="loopDemo">
+      <div class="demo-head">
+        <h3>跑一步训练</h3>
+        <p>点「跑一步」，四块依次亮。损失会掉一点，旋钮会拧一点。这是示意，不是真的在训 GPT-2。</p>
+      </div>
+      <div class="demo-body">
+        <div class="loop" id="loopCards">
+          <button type="button" data-st="0"><span class="n">1</span><b>前向</b><small>一批 input 进模型，每个位置吐出词表上的打分。</small></button>
+          <button type="button" data-st="1"><span class="n">2</span><b>损失</b><small>和错开一位的 target 比，算交叉熵。</small></button>
+          <button type="button" data-st="2"><span class="n">3</span><b>backward</b><small>反向传播，得到每个参数该往哪拧。</small></button>
+          <button type="button" data-st="3"><span class="n">4</span><b>更新</b><small>AdamW 走一小步。参数变了，损失通常变小。</small></button>
+        </div>
+        <ol class="code-run" id="loopCode">
+          <li>optimizer.zero_grad()</li>
+          <li>loss = calc_loss_batch(...)</li>
+          <li>loss.backward()</li>
+          <li>optimizer.step()</li>
+        </ol>
+        <div class="hill-meta">
+          <span>示意损失 <b class="mono" id="loopLoss">3.21</b></span>
+          <span>已跑步数 <b class="mono" id="loopN">0</b></span>
+        </div>
+        <div class="knob-row" aria-hidden="true">
+          <div class="knob"><i id="knob1" style="left:18%"></i></div>
+          <div class="knob"><i id="knob2" style="left:62%"></i></div>
+        </div>
+        <p class="tok-meta" id="loopSay">还没走。点「跑一步」，从清梯度开始。</p>
+        <div class="ctl-row" style="margin-top:12px">
+          <button type="button" class="btn" id="loopGo">跑一步</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="loopReset">从头</button>
+        </div>
+      </div>
+      <p class="demo-foot">完整脚本还会定期在验证集上算损失、隔一阵用 <span class="mono">generate_text_simple</span> 看补全像不像话，最后 <span class="mono">torch.save(model.state_dict(), "model.pth")</span>。那是工程包装，核心仍是这四行。</p>
+    </div>
+    <p class="bridge"><strong>接下节。</strong>从零训 GPT-2 很贵。OpenAI 把预训练好的权重公开了，可以直接装上。</p>
+  </section>
+
+  <section class="sec" id="ckpt">
+    <h2>2.3　加载预训练权重</h2>
+    <p class="why"><strong>是什么。</strong>预训练 = 别人已经用海量文本走完第一章的下山。你下载一份 <span class="mono">.pth</span>，新建一个空的 <span class="mono">GPTModel</span>，<span class="mono">load_state_dict</span> 把数字填进去，再 <span class="mono">eval()</span>。模型立刻会补全句子，不用自己从随机参数开始。</p>
+    <p class="why"><strong>为什么这一节短。</strong>结构在 2.1 已经定义好了。权重只是那些 <span class="mono">nn.Embedding</span>、<span class="mono">Linear</span>、LayerNorm 的 γβ 里填上训好的数。同一套房子，换一套家具。</p>
+    <p>书里列出四档 GPT-2。点一档看层数、头数、嵌入维度。small 就是第一章图 1.3 那张：12 层 × 12 头 × 768 维。</p>
+    <p class="cite">书 §2.3 · p.41–43</p>
+
+    <div class="demo" id="ckptDemo">
+      <div class="demo-head">
+        <h3>四档现成的 GPT-2</h3>
+        <p>点一档。参数量是约数。加载之后，生成还可以拧温度和 top-k——那是采样旋钮，不是训练。</p>
+      </div>
+      <div class="demo-body">
+        <div class="sizes" id="ckptSizes"></div>
+        <table class="cmp" style="margin-top:14px">
+          <thead><tr><th>项</th><th>这一档</th></tr></thead>
+          <tbody id="ckptBody"></tbody>
+        </table>
+        <p class="tok-meta" id="ckptSay"></p>
+      </div>
+      <p class="demo-foot">加载三步：按配置建模型 → <span class="mono">load_state_dict(torch.load(file))</span> → <span class="mono">eval()</span>。书上生成函数还加了温度缩放和 top-k：温度高更胡写，top-k 只从分数最高的 k 个里抽。先记住「可以装现成的」，细节以后用到再翻。</p>
+    </div>
+    <p class="bridge"><strong>合上。</strong>从 token 编号到现成权重，GPT-2 这一章的地图走完了。强化学习从第 47 页另起一部分。</p>
+  </section>
+
+  <section class="sec" id="recap">
+    <h2>合上这一章</h2>
+    <p>对照刚才玩过的控件：</p>
+    <div class="recap">
+      <ol>
+        <li><strong>tiktoken。</strong>文本变成编号。BPE 把常一起出现的片段合并。教学演示不是完整词表。</li>
+        <li><strong>Dataset / DataLoader。</strong>滑动窗口切出（输入，错开一位的目标）；stride 控制重叠；batch 一次叠几条。</li>
+        <li><strong>注意力。</strong>Q 提问、K 名牌、V 口袋。两个「我」靠看后面的名字才分开。因果掩码遮住未来。</li>
+        <li><strong>FFN。</strong>每个位置自己消化：升维 → GELU → 压回。听完再想。</li>
+        <li><strong>训练四行。</strong>zero_grad → 前向算交叉熵 → backward → AdamW.step。</li>
+        <li><strong>预训练权重。</strong>同一套结构，填上别人下山走完的数字。</li>
+      </ol>
+    </div>
+    <p>下一章起是书的第二部分：强化学习。智能体、环境、奖励，换一套语言讲「怎么学」。</p>
+  </section>
+
+
+  <section class="sec" id="quiz">
+    <h2>章末自测</h2>
+    <p>讲完了。下面几题核对本讲刚说过的概念。点选立刻看对错；做错也不会锁下一章。</p>
+    <div id="quizMount"></div>
+
+    <p class="next-chap"><strong>第三章 强化学习简介</strong> · 原书 p.47–60 · 从倒立摆开始。</p>
+    <p style="margin-top:20px">
+      <a class="btn" href="ch03.html">打开第三章</a>
+      <a class="btn btn-ghost" href="index.html" style="margin-left:8px">回到目录</a>
+    </p>
+  </section>
+
+</article>
+</main>
+
+<footer class="site">
+  据《大语言模型、强化学习和多模态教程》§2.1–2.3 改写。讲解页。章末可自测，不锁关。
+</footer>
+
+<script src="common.js"></script>
+<script src="quiz.js"></script>
+<script src="ch02.js"></script>
+</body>
+</html>

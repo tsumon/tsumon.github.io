@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第十六章 扩散模型 · 教材讲解</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-ch" data-ch="ch16">
+
+<header class="topbar">
+  <a class="brand" href="index.html">
+    <span class="brand-seal" aria-hidden="true">讲</span>
+    <span class="brand-name">教材讲解</span>
+    <span class="brand-sub">第十六章</span>
+  </a>
+  <nav class="top-nav">
+    <a href="index.html">目录</a>
+    <a href="ch15.html">第十五章</a>
+    <a class="is-on" href="ch16.html">第十六章</a>
+    <a href="ch17.html">第十七章</a>
+  </nav>
+  <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+</header>
+
+<aside class="rail" aria-label="本章小节">
+  <p class="rail-k">CHAPTER 16</p>
+  <ol>
+    <li><a href="#intro"><b>0</b> 先抓直觉</a></li>
+    <li><a href="#fwd"><b>16.1</b> 正向加噪</a></li>
+    <li><a href="#unet"><b>16.1</b> U-Net</a></li>
+    <li><a href="#rev"><b>16.2</b> 反向去噪</a></li>
+    <li><a href="#recap"><b>→</b> 合上这一章</a></li>
+    <li><a href="#quiz"><b>?</b> 章末自测</a></li>
+  </ol>
+  <p class="rail-foot">对应原书 §16 · p.265–296。DDPM。</p>
+</aside>
+
+<nav class="chap-jump">
+  <a href="#fwd">加噪</a>
+  <a href="#unet">U-Net</a>
+  <a href="#rev">去噪</a>
+  <a href="#quiz">自测</a>
+</nav>
+
+<main>
+<article class="article">
+
+  <header class="ch-hero" id="intro">
+    <h1>第十六章　扩散模型</h1>
+    <p class="lead">一杯清水滴进黄墨，颜色散开，再也认不出那滴墨——这是正向扩散。生成模型要学的是倒放：从一碗均匀噪声里，一步步把图认回来。DDPM 是这条路的名字。DALL-E、Midjourney 背后都有它。</p>
+    <ol class="intuitions">
+      <li><i>一</i><span>正向：逐步加高斯噪声，直到图变成纯噪声。</span></li>
+      <li><i>二</i><span>训练：随机抽一个时刻 t，让网络预测加进去的噪声 ε。</span></li>
+      <li><i>三</i><span>网络是 U-Net：先缩小再放大，中间把细节抄回去。</span></li>
+      <li><i>四</i><span>采样：从噪声出发，反复减掉预测的噪声。</span></li>
+    </ol>
+    <p class="cite">书 §16 · 图 16.1–16.15 · p.265–278</p>
+  </header>
+
+  <section class="sec" id="fwd">
+    <h2>16.1　正向：把图搅浑</h2>
+    <p>图 16.1 水滴，图 16.2 高清图。每一步按方差计划混入一点噪声。时刻越大，原图越看不见。训练时不必真走 500 步，有解析解可以一步采样到 x<sub>t</sub>（下一章写）。</p>
+    <p>目标常常不是直接预测清晰图，而是预测「加进去的那份噪声」。图 16.5、16.10。损失是预测噪声和真噪声的差。图 16.4。</p>
+    <p class="cite">书 §16.1.1–16.1.3 · 图 16.1–16.5 · p.265–268</p>
+
+    <div class="demo" id="fwdDemo">
+      <div class="demo-head">
+        <h3>拖 t：加号被噪声吞掉</h3>
+        <p>8×8 示意。伪随机，同一 t 画面稳定。</p>
+      </div>
+      <div class="demo-body">
+        <div class="ctl-row">
+          <label for="tFwd">时刻 t</label>
+          <input type="range" id="tFwd" min="0" max="20" step="1" value="0">
+          <output class="mono" id="tFwdo">0</output>
+        </div>
+        <div class="pix" id="pixFwd" style="grid-template-columns:repeat(8,1fr)"></div>
+        <p class="tok-meta" id="fwdSay"></p>
+      </div>
+      <p class="demo-foot">t=0 是原图。t 大时格子接近随机灰。这是正向。生成走反方向。</p>
+    </div>
+    <p class="bridge"><strong>接下节。</strong>谁来猜噪声？一张输入输出分辨率相同的 U 形网。</p>
+  </section>
+
+  <section class="sec" id="unet">
+    <h2>U-Net：先缩小再放大</h2>
+    <p>图 16.6：下采样抽大结构，上采样长回像素，白色方框是拷贝过来的特征（残差/skip）。同一套网络服务所有 t，靠时间步编码告诉网「现在有多吵」。图 16.7 共享模型。</p>
+    <p class="cite">书 §16.1.2–16.2.4 · 图 16.6–16.7、16.11–16.13 · p.266–276</p>
+
+    <div class="demo" id="uDemo">
+      <div class="demo-head">
+        <h3>点 U-Net 的一段</h3>
+      </div>
+      <div class="demo-body">
+        <div class="flow" id="uFlow">
+          <button type="button" class="is-on" data-k="down"><b>下采样</b><small>变小、通道变多</small></button>
+          <button type="button" data-k="mid"><b>瓶颈</b><small>最粗的结构</small></button>
+          <button type="button" data-k="up"><b>上采样</b><small>变大、抄回细节</small></button>
+        </div>
+        <p class="tok-meta" id="uSay"></p>
+      </div>
+      <p class="demo-foot">输入带噪图，输出与输入同尺寸的噪声估计。所以才能一格一格减。</p>
+    </div>
+    <p class="bridge"><strong>接下节。</strong>采样算法：从纯噪声，一步步减。</p>
+  </section>
+
+  <section class="sec" id="rev">
+    <h2>16.2　反向：从噪声里捞图</h2>
+    <p>图 16.8 正反对照。图 16.14、16.15：从 x<sub>T</sub>∼噪声出发，用网络预测这一拍该减的噪声，得到更干净的 x<sub>t−1</sub>，直到 t=0。</p>
+    <p class="cite">书 §16.2.3 · 图 16.8、16.14–16.15 · p.270–278</p>
+
+    <div class="demo" id="revDemo">
+      <div class="demo-head">
+        <h3>从噪声往回走</h3>
+        <p>点「反向一步」。t 减小，加号慢慢现形。</p>
+      </div>
+      <div class="demo-body">
+        <div class="pix" id="pixRev" style="grid-template-columns:repeat(8,1fr)"></div>
+        <p class="tok-meta" id="revSay"></p>
+        <div class="ctl-row">
+          <button type="button" class="btn" id="revGo">反向一步</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="revRst">回到纯噪声</button>
+          <span class="mono" id="revT" style="color:var(--faint);font-size:13px"></span>
+        </div>
+      </div>
+      <p class="demo-foot">真实采样每一步还要加一点点噪声（除了最后一步）。这里只演示「越走越像图」。</p>
+    </div>
+    <p class="bridge"><strong>下一章。</strong>一步到位的 x<sub>t</sub> 公式，以及为什么反向没有解析解。</p>
+  </section>
+
+  <section class="sec" id="recap">
+    <h2>合上这一章</h2>
+    <div class="recap">
+      <ol>
+        <li><strong>正向加噪。</strong>图变噪声。</li>
+        <li><strong>训练预测 ε。</strong>不是直接画图。</li>
+        <li><strong>U-Net。</strong>同尺寸进、同尺寸出。</li>
+        <li><strong>采样去噪。</strong>从噪声走回 x<sub>0</sub>。</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="quiz">
+    <h2>章末自测</h2>
+    <p>讲完了。下面几题核对本讲刚说过的概念。点选立刻看对错；做错也不会锁下一章。</p>
+    <div id="quizMount"></div>
+
+    <p class="next-chap"><strong>第十七章 扩散模型背后的数学理论</strong> · 原书 p.297–310</p>
+    <p style="margin-top:20px">
+      <a class="btn" href="ch17.html">打开第十七章</a>
+      <a class="btn btn-ghost" href="index.html" style="margin-left:8px">回到目录</a>
+    </p>
+  </section>
+
+</article>
+</main>
+<footer class="site">据《大语言模型、强化学习和多模态教程》§16 改写。讲解页。章末可自测，不锁关。</footer>
+<script src="common.js"></script>
+<script src="quiz.js"></script>
+<script src="ch16.js"></script>
+</body>
+</html>

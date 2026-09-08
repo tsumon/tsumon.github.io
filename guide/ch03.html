@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第三章 强化学习简介 · 教材讲解</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-ch" data-ch="ch03">
+
+<header class="topbar">
+  <a class="brand" href="index.html">
+    <span class="brand-seal" aria-hidden="true">讲</span>
+    <span class="brand-name">教材讲解</span>
+    <span class="brand-sub">第三章</span>
+  </a>
+  <nav class="top-nav">
+    <a href="index.html">目录</a>
+    <a href="ch02.html">第二章</a>
+    <a class="is-on" href="ch03.html">第三章</a>
+    <a href="ch04.html">第四章</a>
+  </nav>
+  <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+</header>
+
+<aside class="rail" aria-label="本章小节">
+  <p class="rail-k">CHAPTER 3</p>
+  <ol>
+    <li><a href="#intro"><b>0</b> 先抓五个直觉</a></li>
+    <li><a href="#loop"><b>3.1</b> 交互循环</a></li>
+    <li><a href="#pole"><b>3.1</b> 倒立摆</a></li>
+    <li><a href="#return"><b>3.2</b> 回报与 γ</a></li>
+    <li><a href="#mdp"><b>3.4</b> MDP</a></li>
+    <li><a href="#bellman"><b>3.5</b> 贝尔曼</a></li>
+    <li><a href="#recap"><b>→</b> 合上这一章</a></li>
+    <li><a href="#quiz"><b>?</b> 章末自测</a></li>
+  </ol>
+  <p class="rail-foot">对应原书 §3.1–3.6 · p.47–60。控件都可以点。章末有自测，不做也不锁关。</p>
+</aside>
+
+<nav class="chap-jump" aria-label="跳转小节">
+  <a href="#loop">循环</a>
+  <a href="#pole">倒立摆</a>
+  <a href="#return">回报</a>
+  <a href="#mdp">MDP</a>
+  <a href="#bellman">贝尔曼</a>
+  <a href="#quiz">自测</a>
+</nav>
+
+<main>
+<article class="article">
+
+  <header class="ch-hero" id="intro">
+    <h1>第三章　强化学习简介</h1>
+    <p class="lead">前两章的模型在猜下一个字。这一部分换场景：一个会动的家伙，在环境里试来试去，想把奖励拿多。书用倒立摆把名词钉死，再用 MDP 和贝尔曼方程写成数学。</p>
+    <ol class="intuitions">
+      <li><i>一</i><span>强化学习只有两边：<strong>智能体</strong>和<strong>环境</strong>。它们按拍交互。</span></li>
+      <li><i>二</i><span>每一拍：看见状态 → 做出动作 → 拿到奖励 → 跳到下一状态。</span></li>
+      <li><i>三</i><span>策略 π 是「看见状态该怎么动」的函数。深度强化学习 = 策略是神经网络。</span></li>
+      <li><i>四</i><span>智能体要的不是眼前那 1 分，是打折之后的未来总和，叫回报 G。</span></li>
+      <li><i>五</i><span>价值是回报的期望。贝尔曼方程说：现在的价值 = 这一拍的奖励 + γ × 下一拍的价值。</span></li>
+    </ol>
+    <p class="cite">书 §3.1–3.6 · p.47–60</p>
+  </header>
+
+  <section class="sec" id="loop">
+    <h2>3.1　基本概念：两边在传球</h2>
+    <p class="why"><strong>是什么。</strong>强化学习讨论的是：智能体（agent）怎么在复杂、不确定的环境（environment）里，把能拿到的奖励尽量变多。</p>
+    <p>就两方。智能体从环境拿到某个状态，根据状态输出一个动作；动作在环境里执行，环境吐出下一个状态，以及这一拍的奖励。智能体的目的就是尽可能多地从环境里拿奖励。</p>
+    <p class="why"><strong>为什么要拆成拍。</strong>不是一次交卷。走一步看一步：状态变了，下一拍再决定。书里把这一拍写成 S<sub>t</sub>、A<sub>t</sub>、R<sub>t</sub>、S<sub>t+1</sub>。图 3.1 就是这个循环。</p>
+    <p class="cite">书 §3.1 · 图 3.1 · p.47</p>
+
+    <div class="demo" id="loopDemo">
+      <div class="demo-head">
+        <h3>点循环上的一块</h3>
+        <p>先点智能体或环境，再点这一拍里的状态 / 动作 / 奖励。右边说人话。</p>
+      </div>
+      <div class="demo-body">
+        <div class="cycle">
+          <div class="cycle-col">
+            <button type="button" data-k="agent" class="is-on"><b>智能体</b><small>Agent。会做决定的那一方。</small></button>
+            <button type="button" data-k="state"><b>状态 S<sub>t</sub></b><small>此刻环境长什么样。</small></button>
+            <button type="button" data-k="action"><b>动作 A<sub>t</sub></b><small>智能体这一拍选的。</small></button>
+          </div>
+          <div class="cycle-mid" aria-hidden="true">↔</div>
+          <div class="cycle-col">
+            <button type="button" data-k="env"><b>环境</b><small>Environment。规则在这里。</small></button>
+            <button type="button" data-k="reward"><b>奖励 R<sub>t</sub></b><small>这一拍给的分数。</small></button>
+            <button type="button" data-k="next"><b>下一状态 S<sub>t+1</sub></b><small>动作执行完，世界变了。</small></button>
+          </div>
+        </div>
+        <p class="tok-meta" id="loopSay"></p>
+      </div>
+      <p class="demo-foot">名词对照：Agent 智能体，Environment 环境，State 状态，Reward 奖励，Action 动作。先把传球方向记住，公式后头再写。</p>
+    </div>
+    <p class="bridge"><strong>接下节。</strong>把循环落到一个具体游戏：倒立摆。推车、木杆、向左或向右。</p>
+  </section>
+
+  <section class="sec" id="pole">
+    <h2>倒立摆：一个会倒的杆</h2>
+    <p class="why"><strong>是什么。</strong>图 3.2 里，智能体是那辆<strong>推车</strong>。车上竖着一根木杆。推车只能干两件事：向左推，向右推。</p>
+    <p>状态有四个数：推车位置、推车速度、木杆角度、木杆角速度。奖励很干脆：只要杆没倒，这一拍就给 1 分。</p>
+    <p class="why"><strong>何时结束。</strong>杆倒了、推车冲出屏幕，都算失败。连着做了 200 次动作杆还在，算成功，满分 200。</p>
+    <p>推车每一步要看状态再决定。杆往左歪，往往得往左推一把，用底盘去「追」杆。策略就是这个「看见什么就怎么推」的函数。如果策略是神经网络，输入四个浮点数，输出「向左 0.7、向右 0.3」这种概率，那就是深度强化学习。</p>
+    <p class="cite">书 §3.1 · 图 3.2–3.4 · p.48–50 · 式 (3.2)</p>
+
+    <div class="demo" id="poleDemo">
+      <div class="demo-head">
+        <h3>推一把，看杆往哪倒</h3>
+        <p>教学用的小杆，不是 Gym 仿真。点向左 / 向右。角度太大就倒。</p>
+      </div>
+      <div class="demo-body">
+        <div class="pole-stage" id="poleStage" aria-label="倒立摆示意">
+          <div class="pole-ground"></div>
+          <div class="pole" id="poleStick"></div>
+          <div class="cart" id="poleCart"></div>
+          <p class="pole-fail" id="poleMeta">还没推。杆是直的。</p>
+        </div>
+        <div class="ctl-row">
+          <button type="button" class="btn" id="poleL">向左推</button>
+          <button type="button" class="btn" id="poleR">向右推</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="poleReset">扶起来</button>
+          <span class="mono" id="poleScore" style="color:var(--faint);font-size:13px"></span>
+        </div>
+      </div>
+      <p class="demo-foot">真实环境里还有速度和角速度，推一下不会立刻倒，但会改变下一拍的状态。这里只留下「动作会改角度，倒了就没分」。</p>
+    </div>
+
+    <h3>轨迹：把每一拍串起来</h3>
+    <p>一个回合（episode）从状态 S<sub>0</sub> 开始：动作 A<sub>0</sub>、奖励 R<sub>0</sub>、状态变成 S<sub>1</sub>，再继续。写在一起叫轨迹 τ（读「掏」）：</p>
+    <div class="formula">
+      τ = (S<sub>0</sub>, A<sub>0</sub>, R<sub>0</sub>, S<sub>1</sub>, A<sub>1</sub>, R<sub>1</sub>, …)
+      <small>式 (3.3) · p.50。动作是从概率里抽的，所以轨迹有无数条。图 3.5。</small>
+    </div>
+    <p class="bridge"><strong>接下节。</strong>杆多撑一会儿，分就多。但未来的 1 分，不等于现在的 1 分。要打折。</p>
+  </section>
+
+  <section class="sec" id="return">
+    <h2>3.2　价值函数：未来要打折</h2>
+    <p class="why"><strong>是什么。</strong>站在时刻 t、状态 S<sub>t</sub>，往后还能拿多少奖励？把以后每一拍的奖励加起来，但越远越不值钱。这个打折后的总和叫<strong>回报</strong>（收益，Return）G<sub>t</sub>。</p>
+    <div class="formula">
+      G<sub>t</sub> = R<sub>t</sub> + γ R<sub>t+1</sub> + γ<sup>2</sup> R<sub>t+2</sub> + ⋯
+      <small>式 (3.4) · p.50。γ 是折扣因子，介于 0 和 1 之间。</small>
+    </div>
+    <p>递推更干净：G<sub>t</sub> = R<sub>t</sub> + γ G<sub>t+1</sub>。式 (3.5)。γ = 0.9 时，下一拍的 1 分只值 0.9，再下一拍 0.81。</p>
+    <p class="why"><strong>为什么要 γ。</strong>两件事。一、连续任务如果不打折，总和会涨到无穷。二、眼前的奖励更香——你更想今天拿 10000，还是一年后拿 20000？γ 把「以后」按指数削薄。</p>
+    <p>状态价值函数把随机性收成一个数：v<sub>π</sub>(s) = 期望[G<sub>t</sub> | 现在在 s，策略是 π]。同一状态，策略不同，期望就不同，所以 π 要写在脚上。</p>
+    <p class="cite">书 §3.2 · 式 (3.4)–(3.6) · p.50–51；价值的严格定义在 §3.4.7 · 式 (3.16)(3.17) · p.57</p>
+
+    <div class="demo" id="gammaDemo">
+      <div class="demo-head">
+        <h3>五个 1 分，看 γ 怎么削</h3>
+        <p>假设杆还没倒，连续五拍每拍奖励都是 1。拖 γ，看总回报。</p>
+      </div>
+      <div class="demo-body">
+        <div class="ctl-row">
+          <label for="gamma">折扣 γ</label>
+          <input type="range" id="gamma" min="0" max="1" step="0.05" value="0.90">
+          <output class="mono" id="gammaO">0.90</output>
+        </div>
+        <div class="traj" id="gammaTraj"></div>
+        <div class="loss-board">
+          <p class="eq">G = 1 + γ + γ² + γ³ + γ⁴</p>
+          <div class="num" id="gammaG">—</div>
+          <p class="say" id="gammaSay"></p>
+        </div>
+      </div>
+      <p class="demo-foot">γ = 0：只认眼前那 1 分。γ = 1：五个 1 全额相加得 5。倒立摆里 γ 常取 0.99 一类，既防无穷，又不至于鼠目寸光。</p>
+    </div>
+    <p class="bridge"><strong>接下节。</strong>把「状态怎么跳、奖励怎么给、动作怎么选」写成三个式子。这就是 MDP。</p>
+  </section>
+
+  <section class="sec" id="mdp">
+    <h2>3.4　马尔可夫决策过程</h2>
+    <p class="why"><strong>是什么。</strong>MDP 用数学把智能体和环境的互动写下来。时间被切成时间步。智能体要考虑的是将来奖励的总和，不是只盯眼前。</p>
+    <p>从 S<sub>0</sub> 起：执行 A<sub>0</sub> 得 R<sub>0</sub>，来到 S<sub>1</sub>，再执行 A<sub>1</sub>……式 (3.11) 和前面的轨迹是同一件事。</p>
+    <p>要写全，需要三块：</p>
+    <ul class="why" style="padding-left:1.2em">
+      <li><strong>状态转移</strong> p(s′ | s, a)：在 s 做了 a，跳到 s′ 的概率。竖杠右边是条件。</li>
+      <li><strong>奖励</strong> r(s, a, s′)：这一跳给多少分。</li>
+      <li><strong>策略</strong> π(a | s)：在 s 选 a 的概率。</li>
+    </ul>
+    <p>倒立摆里，给定状态再往左推，下一状态常常是确定的——物理引擎算出来的。一般 MDP 允许随机跳。</p>
+    <p class="why"><strong>状态 vs 观察。</strong>能看见环境的全部信息，叫状态；只能看见一部分，叫观察。书上先当「看见的就是状态」。</p>
+    <p>MDP 的目标：找到<strong>最优策略</strong>——让收益期望最大的那个 π。最优价值写成 v<sub>*</sub>。</p>
+    <p class="cite">书 §3.4.1–3.4.7 · 式 (3.11)–(3.17) · p.55–57</p>
+
+    <div class="demo" id="mdpDemo">
+      <div class="demo-head">
+        <h3>MDP 三件套</h3>
+        <p>点一块，看它在倒立摆里长什么样。</p>
+      </div>
+      <div class="demo-body">
+        <div class="flow" id="mdpFlow">
+          <button type="button" class="is-on" data-k="p"><b>转移 p(s′|s,a)</b><small>世界怎么变</small></button>
+          <button type="button" data-k="r"><b>奖励 r</b><small>这一跳几分</small></button>
+          <button type="button" data-k="pi"><b>策略 π(a|s)</b><small>智能体怎么选</small></button>
+        </div>
+        <p class="tok-meta" id="mdpSay"></p>
+      </div>
+      <p class="demo-foot">表 4.1 后头会强调：环境的转移和奖励你改不了，唯一能拧的是策略。这一章先把三个符号认全。</p>
+    </div>
+    <p class="bridge"><strong>接下节。</strong>价值满足一个递推。许多算法都从它来。叫贝尔曼方程。</p>
+  </section>
+
+  <section class="sec" id="bellman">
+    <h2>3.5　贝尔曼方程</h2>
+    <p class="why"><strong>是什么。</strong>先把回报的递推写出来：G<sub>t</sub> = R<sub>t</sub> + γ G<sub>t+1</sub>。式 (3.24)。再塞进价值的定义 v<sub>π</sub>(s) = E<sub>π</sub>[G<sub>t</sub> | S<sub>t</sub> = s]，得到：</p>
+    <div class="formula">
+      v<sub>π</sub>(s) = E<sub>π</sub>[ R<sub>t</sub> + γ G<sub>t+1</sub> | S<sub>t</sub> = s ]
+      <small>式 (3.26) · p.58。用期望的线性拆开：眼前奖励的期望，加上 γ 乘「从下一状态再出发」的期望。</small>
+    </div>
+    <p class="why"><strong>为什么重要。</strong>人话：<strong>现在值多少 = 这一拍能拿到的 + 打折后的下一拍值多少。</strong>评估一个状态，不必把未来无穷步全展开，只要「这一拍」加「下一个状态的价值」。骰子期望那一段（式 3.18）只是提醒：期望 = 每种情况的数值 × 概率，再加总。</p>
+    <p>下一章起，策略梯度不再先把 v 求精确，而是直接拧 π。但 G<sub>t</sub> = R<sub>t</sub> + γ G<sub>t+1</sub> 会反复出现。</p>
+    <p class="cite">书 §3.5 · 式 (3.18)–(3.26) · p.57–59</p>
+
+    <div class="demo" id="bellDemo">
+      <div class="demo-head">
+        <h3>拆开一拍</h3>
+        <p>当前价值拆成「即时奖励」和「γ × 下一价值」。拖两个数，看相加。</p>
+      </div>
+      <div class="demo-body">
+        <div class="ctl-row">
+          <label for="bellR">即时 R<sub>t</sub></label>
+          <input type="range" id="bellR" min="0" max="1" step="0.1" value="1">
+          <output class="mono" id="bellRo">1.0</output>
+        </div>
+        <div class="ctl-row">
+          <label for="bellV">下一拍 v</label>
+          <input type="range" id="bellV" min="0" max="10" step="0.5" value="8">
+          <output class="mono" id="bellVo">8.0</output>
+        </div>
+        <div class="ctl-row">
+          <label for="bellG">折扣 γ</label>
+          <input type="range" id="bellG" min="0" max="1" step="0.05" value="0.90">
+          <output class="mono" id="bellGo">0.90</output>
+        </div>
+        <div class="loss-board">
+          <p class="eq">v ≈ R<sub>t</sub> + γ · v<sub>next</sub></p>
+          <div class="num" id="bellSum">—</div>
+          <p class="say" id="bellSay"></p>
+        </div>
+      </div>
+      <p class="demo-foot">这是示意，不是把期望里所有 (a, s′) 都展开。书上完整展开还要乘 π(a|s) 和 p(s′|s,a)。直觉先抓住「现在 = 眼前 + 打折的以后」。</p>
+    </div>
+    <p class="bridge"><strong>合上。</strong>循环、倒立摆、打折的回报、MDP 三件套、贝尔曼递推。下一章：唯一能拧的是策略，怎么用梯度去拧。</p>
+  </section>
+
+  <section class="sec" id="recap">
+    <h2>合上这一章</h2>
+    <p>对照刚才玩过的控件：</p>
+    <div class="recap">
+      <ol>
+        <li><strong>循环。</strong>智能体看状态、出动作；环境给奖励、换下一状态。</li>
+        <li><strong>倒立摆。</strong>推车左右推，杆不倒就 +1，200 步满分。</li>
+        <li><strong>策略。</strong>π(a|s) 是概率。网络来当 π，就是深度强化学习。</li>
+        <li><strong>回报 G。</strong>未来要乘 γ。γ = 0 只看眼前，γ = 1 把以后全算上。</li>
+        <li><strong>MDP。</strong>转移、奖励、策略。目标是最优策略。</li>
+        <li><strong>贝尔曼。</strong>现在的价值 = 这一拍奖励 + γ × 以后的价值。</li>
+      </ol>
+    </div>
+  </section>
+
+
+  <section class="sec" id="quiz">
+    <h2>章末自测</h2>
+    <p>讲完了。下面几题核对本讲刚说过的概念。点选立刻看对错；做错也不会锁下一章。</p>
+    <div id="quizMount"></div>
+
+    <p class="next-chap"><strong>第四章 策略梯度法</strong> · 原书 p.61–90 · 唯一能改的是策略。</p>
+    <p style="margin-top:20px">
+      <a class="btn" href="ch04.html">打开第四章</a>
+      <a class="btn btn-ghost" href="index.html" style="margin-left:8px">回到目录</a>
+    </p>
+  </section>
+
+</article>
+</main>
+
+<footer class="site">
+  据《大语言模型、强化学习和多模态教程》§3.1–3.6 改写。讲解页。章末可自测，不锁关。
+</footer>
+
+<script src="common.js"></script>
+<script src="quiz.js"></script>
+<script src="ch03.js"></script>
+</body>
+</html>

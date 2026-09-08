@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第四章 策略梯度法 · 教材讲解</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-ch" data-ch="ch04">
+
+<header class="topbar">
+  <a class="brand" href="index.html">
+    <span class="brand-seal" aria-hidden="true">讲</span>
+    <span class="brand-name">教材讲解</span>
+    <span class="brand-sub">第四章</span>
+  </a>
+  <nav class="top-nav">
+    <a href="index.html">目录</a>
+    <a href="ch03.html">第三章</a>
+    <a class="is-on" href="ch04.html">第四章</a>
+    <a href="ch05.html">第五章</a>
+  </nav>
+  <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+</header>
+
+<aside class="rail" aria-label="本章小节">
+  <p class="rail-k">CHAPTER 4</p>
+  <ol>
+    <li><a href="#intro"><b>0</b> 先抓直觉</a></li>
+    <li><a href="#pg"><b>4.1</b> 只能拧策略</a></li>
+    <li><a href="#rf"><b>4.2</b> REINFORCE</a></li>
+    <li><a href="#base"><b>4.3</b> 基线</a></li>
+    <li><a href="#ac"><b>4.4</b> 演员–评论家</a></li>
+    <li><a href="#gae"><b>4.6</b> GAE</a></li>
+    <li><a href="#recap"><b>→</b> 合上这一章</a></li>
+    <li><a href="#quiz"><b>?</b> 章末自测</a></li>
+  </ol>
+  <p class="rail-foot">对应原书 §4.1–4.8 · p.61–90。</p>
+</aside>
+
+<nav class="chap-jump">
+  <a href="#pg">策略梯度</a>
+  <a href="#rf">REINFORCE</a>
+  <a href="#base">基线</a>
+  <a href="#gae">GAE</a>
+  <a href="#quiz">自测</a>
+</nav>
+
+<main>
+<article class="article">
+
+  <header class="ch-hero" id="intro">
+    <h1>第四章　策略梯度法</h1>
+    <p class="lead">倒立摆里，物理和奖励规则你改不了。唯一能练的，是那张「看见状态就吐出左右概率」的网。这一章沿这条路走：原始策略梯度、REINFORCE、减去基线、演员–评论家、最后 GAE。</p>
+    <ol class="intuitions">
+      <li><i>一</i><span>能控的只有策略。环境和奖励函数都不归你。</span></li>
+      <li><i>二</i><span>策略输出的是<strong>概率</strong>。按概率采样动作，才会探索。</span></li>
+      <li><i>三</i><span>REINFORCE：评估这一步，只用<strong>这一步之后</strong>的回报 G<sub>t</sub>，别把过去的分算进来。</span></li>
+      <li><i>四</i><span>减去基线，方差更小。杆已经注定要倒时，权重变成 0，别瞎强化。</span></li>
+      <li><i>五</i><span>GAE 用 λ 在「只看下一步」和「看完全程」之间滑动。</span></li>
+    </ol>
+    <p class="cite">书 §4.1–4.8 · p.61–90</p>
+  </header>
+
+  <section class="sec" id="pg">
+    <h2>4.1　原始策略梯度：只能拧策略</h2>
+    <p class="why"><strong>是什么。</strong>表 4.1 画得很清楚：策略函数能控，环境不能控，奖励函数不能控。通行做法是：策略 = 神经网络。输入状态（四个浮点数），输出每个动作一个分数，当成概率。两个动作就两个神经元，例如向左 0.7、向右 0.3。图 4.1。</p>
+    <p>目标：让轨迹回报的期望 J(θ) = E<sub>τ∼πθ</sub>[G(τ)] 尽量大。梯度上升：θ ← θ + α ∇J。直觉是：这条轨迹总分高，就把「当时那些动作」的概率调高；总分低，就调低。</p>
+    <p class="cite">书 §4.1.1 · 表 4.1 · 图 4.1 · p.61–64</p>
+
+    <div class="demo" id="piDemo">
+      <div class="demo-head">
+        <h3>策略输出的是概率</h3>
+        <p>拖「向左」的概率，再点采样。骰子会按这个分布抽。</p>
+      </div>
+      <div class="demo-body">
+        <div class="ctl-row">
+          <label for="piL">π(向左)</label>
+          <input type="range" id="piL" min="0.05" max="0.95" step="0.01" value="0.70">
+          <output class="mono" id="piLo">0.70</output>
+        </div>
+        <div class="bars">
+          <div class="bar-row is-true"><span class="lab">左</span><div class="bar-track"><div class="bar-fill" id="barL"></div></div><span class="mono" id="barLt"></span></div>
+          <div class="bar-row"><span class="lab">右</span><div class="bar-track"><div class="bar-fill" id="barR"></div></div><span class="mono" id="barRt"></span></div>
+        </div>
+        <div class="ctl-row" style="margin-top:12px">
+          <button type="button" class="btn" id="piSamp">采样一步</button>
+          <span class="tok-meta" id="piSay" style="margin:0">还没抽。</span>
+        </div>
+      </div>
+      <p class="demo-foot">概率不是命令。0.7 向左，十次里大约七次向左，三次向右。训练要的就是把「高回报那种抽法」变得更常见。</p>
+    </div>
+    <p class="bridge"><strong>接下节。</strong>原始公式里，每一步都乘整条轨迹的 G(τ)。过去的分会变成噪声。REINFORCE 把它改掉。</p>
+  </section>
+
+  <section class="sec" id="rf">
+    <h2>4.2　REINFORCE：只用这一步之后的分</h2>
+    <p class="why"><strong>是什么。</strong>原始策略梯度里，无论时刻 t，权重都是整条轨迹的 G(τ)。可是评估动作 A<sub>t</sub> 好不好，t <strong>之前</strong>拿到的奖励与它无关。那些分是噪声。</p>
+    <p>改法：用从 t 起的回报 G<sub>t</sub> = R<sub>t</sub> + γ R<sub>t+1</sub> + ⋯ 当权重。名字 REINFORCE 是一长串英文的缩写，记住算法即可。</p>
+    <div class="formula">
+      ∇J(θ) = E [ Σ<sub>t</sub> G<sub>t</sub> ∇ log π<sub>θ</sub>(A<sub>t</sub> | S<sub>t</sub>) ]
+      <small>对照式 (4.23) 改用 G<sub>t</sub>。书 §4.2.1 · p.73</small>
+    </div>
+    <p class="cite">书 §4.2.1 · p.73–74</p>
+
+    <div class="demo" id="rfDemo">
+      <div class="demo-head">
+        <h3>一条短轨迹：G(τ) vs G<sub>t</sub></h3>
+        <p>四拍奖励 1, 1, 0, 2。点下一步，看「整条总分」和「从这一拍往后」差在哪。</p>
+      </div>
+      <div class="demo-body">
+        <div class="traj" id="rfTraj"></div>
+        <p class="tok-meta" id="rfSay"></p>
+        <div class="ctl-row">
+          <button type="button" class="btn" id="rfNext">下一步</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="rfReset">从头</button>
+        </div>
+      </div>
+      <p class="demo-foot">第一步之前已经发生的分，不该决定「要不要强化这一步」。REINFORCE 把镜头对准以后。</p>
+    </div>
+    <p class="bridge"><strong>接下节。</strong>G<sub>t</sub> 仍可能总是正的——杆撑三步就倒，三个动作都会被加上 +3。该减一个基线。</p>
+  </section>
+
+  <section class="sec" id="base">
+    <h2>4.3　基线：减去「本来就值这些」</h2>
+    <p class="why"><strong>是什么。</strong>把权重改成 G<sub>t</sub> − b(S<sub>t</sub>)。b 可以是任意只依赖状态的函数。实践中常用价值函数 V(s)。式 (4.50)。</p>
+    <p class="why"><strong>为什么。</strong>图 4.12：杆已经歪到无论怎么推，三步后必倒。G = 3。没有基线时，这两个无用动作都会被 +3 强化。若 V(s) 已经知道「这里只值 3」，权重变成 0，概率不升也不降。</p>
+    <p class="cite">书 §4.3 · 定理 4.3 · 图 4.12 · p.77–78</p>
+
+    <div class="demo" id="baseDemo">
+      <div class="demo-head">
+        <h3>注定要倒的三步</h3>
+        <p>开关基线。G = 3，V = 3 时权重清零。</p>
+      </div>
+      <div class="demo-body">
+        <div class="ctl-row">
+          <button type="button" class="btn btn-sm" id="baseOff">不用基线</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="baseOn">V(s)=3 当基线</button>
+        </div>
+        <div class="loss-board">
+          <p class="eq" id="baseEq">权重 = G = 3</p>
+          <div class="num" id="baseW">3</div>
+          <p class="say" id="baseSay"></p>
+        </div>
+      </div>
+      <p class="demo-foot">基线不改期望（证明在 §4.7.2），只改方差。样本更省。</p>
+    </div>
+    <p class="bridge"><strong>接下节。</strong>价值函数自己也是一张网。一张演戏，一张打分：演员–评论家。</p>
+  </section>
+
+  <section class="sec" id="ac">
+    <h2>4.4　Actor-Critic</h2>
+    <p class="why"><strong>是什么。</strong>Actor（演员）是策略网，出动作。Critic（评论家）是价值网，估 V(s)。带基线的 REINFORCE 里如果用 V 当基线，就已经像这对搭档。图 4.13。</p>
+    <p>Critic 不必等回合结束才给分，可以用一拍的 TD 误差：δ<sub>t</sub> = R<sub>t</sub> + γ V(s<sub>t+1</sub>) − V(s<sub>t</sub>)。这就是「优势」的一种。图 4.14 对比蒙特卡洛（等终局）和 TD（走一步就评）。</p>
+    <p class="cite">书 §4.4 · 图 4.13–4.14 · p.78–80</p>
+    <div class="flow">
+      <button type="button" class="is-on"><b>Actor</b><small>策略 π<sub>θ</sub>，采样动作</small></button>
+      <span class="arr">→</span>
+      <button type="button"><b>环境</b><small>给 R 和下一状态</small></button>
+      <span class="arr">→</span>
+      <button type="button"><b>Critic</b><small>估 V，算出优势</small></button>
+    </div>
+    <p class="bridge"><strong>接下节。</strong>一步 TD 太短视，蒙特卡洛方差又大。GAE 用 λ 把多步掺在一起。</p>
+  </section>
+
+  <section class="sec" id="gae">
+    <h2>4.6　广义优势估计 GAE</h2>
+    <p class="why"><strong>是什么。</strong>一步 TD：δ<sub>t</sub> = R<sub>t</sub> + γ V(s<sub>t+1</sub>) − V(s<sub>t</sub>)。多步可以把后面的 δ 接上。GAE 对 1 步、2 步、3 步……做指数加权平均。λ = 0 只留一步 TD；λ = 1 接近把全程回报减 V。</p>
+    <div class="formula">
+      A<sup>GAE</sup><sub>t</sub> = δ<sub>t</sub> + (γλ) δ<sub>t+1</sub> + (γλ)<sup>2</sup> δ<sub>t+2</sub> + ⋯
+      <small>式 (4.58)–(4.60) · p.85。λ 在偏差和方差之间拧。</small>
+    </div>
+    <p class="cite">书 §4.5–4.6 · p.84–86</p>
+
+    <div class="demo" id="gaeDemo">
+      <div class="demo-head">
+        <h3>拖 λ：从一步看到全程</h3>
+        <p>示意三条 δ = 1, 0.5, −0.2。λ 越大，后面的 δ 掺得越多。</p>
+      </div>
+      <div class="demo-body">
+        <div class="ctl-row">
+          <label for="gaeL">λ</label>
+          <input type="range" id="gaeL" min="0" max="1" step="0.05" value="0.95">
+          <output class="mono" id="gaeLo">0.95</output>
+        </div>
+        <div class="loss-board">
+          <p class="eq">A<sub>0</sub><sup>GAE</sup>（γ=0.99）</p>
+          <div class="num" id="gaeA">—</div>
+          <p class="say" id="gaeSay"></p>
+        </div>
+      </div>
+      <p class="demo-foot">PPO 实战里会用这段 GAE。先记住旋钮：λ 小 = 相信价值网、看近处；λ 大 = 更信实际回报、看远处。</p>
+    </div>
+    <p class="bridge"><strong>合上。</strong>策略梯度会拧，但步子太大策略会崩。下一章 PPO 用裁剪把更新按在近处。</p>
+  </section>
+
+  <section class="sec" id="recap">
+    <h2>合上这一章</h2>
+    <div class="recap">
+      <ol>
+        <li><strong>只能拧策略。</strong>输出是概率，按概率采样。</li>
+        <li><strong>REINFORCE。</strong>权重用 G<sub>t</sub>，不要整条 G(τ)。</li>
+        <li><strong>基线。</strong>G<sub>t</sub> − V(s)。注定要倒时权重为 0。</li>
+        <li><strong>Actor-Critic。</strong>策略演戏，价值打分。</li>
+        <li><strong>GAE。</strong>λ 从一步 TD 滑到蒙特卡洛。</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="quiz">
+    <h2>章末自测</h2>
+    <p>讲完了。下面几题核对本讲刚说过的概念。点选立刻看对错；做错也不会锁下一章。</p>
+    <div id="quizMount"></div>
+
+    <p class="next-chap"><strong>第五章 近端策略优化（PPO）</strong> · 原书 p.91–98</p>
+    <p style="margin-top:20px">
+      <a class="btn" href="ch05.html">打开第五章</a>
+      <a class="btn btn-ghost" href="index.html" style="margin-left:8px">回到目录</a>
+    </p>
+  </section>
+
+</article>
+</main>
+<footer class="site">据《大语言模型、强化学习和多模态教程》§4.1–4.8 改写。讲解页。章末可自测，不锁关。</footer>
+<script src="common.js"></script>
+<script src="quiz.js"></script>
+<script src="ch04.js"></script>
+</body>
+</html>

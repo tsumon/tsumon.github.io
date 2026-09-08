@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第十八章 条件扩散模型 · 教材讲解</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-ch" data-ch="ch18">
+
+<header class="topbar">
+  <a class="brand" href="index.html">
+    <span class="brand-seal" aria-hidden="true">讲</span>
+    <span class="brand-name">教材讲解</span>
+    <span class="brand-sub">第十八章</span>
+  </a>
+  <nav class="top-nav">
+    <a href="index.html">目录</a>
+    <a href="ch17.html">第十七章</a>
+    <a class="is-on" href="ch18.html">第十八章</a>
+    <a href="ch19.html">第十九章</a>
+  </nav>
+  <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+</header>
+
+<aside class="rail" aria-label="本章小节">
+  <p class="rail-k">CHAPTER 18</p>
+  <ol>
+    <li><a href="#intro"><b>0</b> 先抓直觉</a></li>
+    <li><a href="#cond"><b>18.1</b> 加上条件</a></li>
+    <li><a href="#score"><b>18.3</b> 得分函数</a></li>
+    <li><a href="#cfg"><b>18.4–18.5</b> 指引</a></li>
+    <li><a href="#recap"><b>→</b> 合上这一章</a></li>
+    <li><a href="#quiz"><b>?</b> 章末自测</a></li>
+  </ol>
+  <p class="rail-foot">对应原书 §18 · p.311–336。</p>
+</aside>
+
+<nav class="chap-jump">
+  <a href="#cond">条件</a>
+  <a href="#cfg">CFG</a>
+  <a href="#quiz">自测</a>
+</nav>
+
+<main>
+<article class="article">
+
+  <header class="ch-hero" id="intro">
+    <h1>第十八章　条件扩散模型</h1>
+    <p class="lead">无条件扩散会出图，但你说了不算。把类别或文本嵌进 U-Net，生成才听指挥。分类器指引要另训一个分类器；无分类器指引（CFG）让同一张网有时看见条件、有时看不见，推理时把两条估计做差。</p>
+    <ol class="intuitions">
+      <li><i>一</i><span>条件 = 额外嵌入，加到时间步旁边。</span></li>
+      <li><i>二</i><span>得分函数 ∇ log p(x) 指向「更像数据」的方向。图 18.5。</span></li>
+      <li><i>三</i><span>分类器指引：另训分类器，用 ∇ log p(y|x<sub>t</sub>) 推一把。</span></li>
+      <li><i>四</i><span>CFG：ε̃ = ε<sub>uncond</sub> + γ (ε<sub>cond</sub> − ε<sub>uncond</sub>)。γ 越大越听条件。</span></li>
+    </ol>
+    <p class="cite">书 §18 · 图 18.1–18.12 · p.311–336</p>
+  </header>
+
+  <section class="sec" id="cond">
+    <h2>18.1　向扩散模型添加条件</h2>
+    <p>图 18.1–18.4：在网络里加嵌入层，类别或文本变成向量，与时间嵌入一起送进残差块。图 18.2 对照「预测 x<sub>t−1</sub> 的均值」和「预测噪声」两条头。</p>
+    <p class="cite">书 §18.1–18.2 · 图 18.1–18.4 · p.311–313</p>
+
+    <div class="demo" id="clsDemo">
+      <div class="demo-head">
+        <h3>点一个类别</h3>
+        <p>示意：条件嵌入接进 U-Net。不是真的在生成 MNIST。</p>
+      </div>
+      <div class="demo-body">
+        <div class="seg" id="clsSeg">
+          <button type="button" class="is-on" data-k="0">数字 0</button>
+          <button type="button" data-k="1">数字 1</button>
+          <button type="button" data-k="2">数字 2</button>
+          <button type="button" data-k="none">丢掉条件</button>
+        </div>
+        <p class="tok-meta" id="clsSay"></p>
+      </div>
+      <p class="demo-foot">训练 CFG 时，会随机把条件换成「空」，让网络学会无条件这条路。</p>
+    </div>
+    <p class="bridge"><strong>接下节。</strong>从得分函数看，指引究竟在推哪个方向。</p>
+  </section>
+
+  <section class="sec" id="score">
+    <h2>18.3　得分函数</h2>
+    <p>得分 ∇<sub>x</sub> log p(x) 是一张「往密度高的地方指」的箭头场。图 18.5。扩散里预测噪声，和估计这个得分是亲戚。式 (18.6) 的证明在 §18.3.2。</p>
+    <p class="cite">书 §18.3 · 图 18.5–18.7 · p.321–323</p>
+    <p class="bridge"><strong>接下节。</strong>有条件时，得分多了一项 ∇ log p(y|x)。</p>
+  </section>
+
+  <section class="sec" id="cfg">
+    <h2>18.4–18.5　分类器指引和无分类器指引</h2>
+    <p>分类器指引：单独准备一个分类器 p<sub>φ</sub>(y|x<sub>t</sub>)，反传得到 ∇ log p(y|x<sub>t</sub>)，加到无条件得分上。图 18.8–18.10。缺点：要多训一个分类器，还得在噪声图上也能分类。</p>
+    <p>无分类器指引把贝叶斯展开之后得到式 (18.19)：从无条件得分出发，沿「有条件 − 无条件」的方向走 γ 倍。图 18.11。实现：同一网络，推理时跑两遍（空条件 / 真条件），再线性组合。</p>
+    <p>§18.6 点到 Stable Diffusion：在潜空间扩散，才能上高清。图 18.12。</p>
+    <p class="cite">书 §18.4–18.6 · 式 (18.19) · 图 18.11–18.12 · p.324–336</p>
+
+    <div class="demo" id="cfgDemo">
+      <div class="demo-head">
+        <h3>拖 γ：无条件箭头 + γ × 差值</h3>
+        <p>示意一维。γ=0 等于无条件；γ 大则更听条件，也更容易走极端。</p>
+      </div>
+      <div class="demo-body">
+        <div class="ctl-row">
+          <label for="cfgG">γ</label>
+          <input type="range" id="cfgG" min="0" max="8" step="0.5" value="3">
+          <output class="mono" id="cfgGo">3.0</output>
+        </div>
+        <svg class="plot" id="cfgSvg" viewBox="0 0 320 120" role="img" aria-label="CFG 合成"></svg>
+        <p class="tok-meta" id="cfgSay"></p>
+      </div>
+      <p class="demo-foot">人话：先问「随便画什么」，再问「画猫」，把两者差乘上 γ 加回去。γ 就是你有多强迫它像猫。</p>
+    </div>
+    <p class="bridge"><strong>下一章。</strong>把 CLIP 文本嵌入经先验译成 CLIP 图像嵌入，再当条件喂给解码器：DALL-E 2。</p>
+  </section>
+
+  <section class="sec" id="recap">
+    <h2>合上这一章</h2>
+    <div class="recap">
+      <ol>
+        <li><strong>条件嵌入</strong>进 U-Net。</li>
+        <li><strong>分类器指引</strong>要另训分类器。</li>
+        <li><strong>CFG</strong> 用 γ 混合有条件和无条件。</li>
+        <li><strong>SD</strong> 在潜空间做这件事。</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="quiz">
+    <h2>章末自测</h2>
+    <p>讲完了。下面几题核对本讲刚说过的概念。点选立刻看对错；做错也不会锁下一章。</p>
+    <div id="quizMount"></div>
+
+    <p class="next-chap"><strong>第十九章 DALL-E2（文生图）</strong> · 原书 p.337–378</p>
+    <p style="margin-top:20px">
+      <a class="btn" href="ch19.html">打开第十九章</a>
+      <a class="btn btn-ghost" href="index.html" style="margin-left:8px">回到目录</a>
+    </p>
+  </section>
+
+</article>
+</main>
+<footer class="site">据《大语言模型、强化学习和多模态教程》§18 改写。讲解页。章末可自测，不锁关。</footer>
+<script src="common.js"></script>
+<script src="quiz.js"></script>
+<script src="ch18.js"></script>
+</body>
+</html>

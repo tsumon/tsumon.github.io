@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第五章 近端策略优化（PPO） · 教材讲解</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-ch" data-ch="ch05">
+
+<header class="topbar">
+  <a class="brand" href="index.html">
+    <span class="brand-seal" aria-hidden="true">讲</span>
+    <span class="brand-name">教材讲解</span>
+    <span class="brand-sub">第五章</span>
+  </a>
+  <nav class="top-nav">
+    <a href="index.html">目录</a>
+    <a href="ch04.html">第四章</a>
+    <a class="is-on" href="ch05.html">第五章</a>
+    <a href="ch06.html">第六章</a>
+  </nav>
+  <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+</header>
+
+<aside class="rail" aria-label="本章小节">
+  <p class="rail-k">CHAPTER 5</p>
+  <ol>
+    <li><a href="#intro"><b>0</b> 先抓直觉</a></li>
+    <li><a href="#prob"><b>5.1</b> 步子太大</a></li>
+    <li><a href="#ppo"><b>5.2</b> 近端与裁剪</a></li>
+    <li><a href="#recap"><b>→</b> 合上这一章</a></li>
+    <li><a href="#quiz"><b>?</b> 章末自测</a></li>
+  </ol>
+  <p class="rail-foot">对应原书 §5.1–5.2 · p.91–98。</p>
+</aside>
+
+<nav class="chap-jump">
+  <a href="#prob">问题</a>
+  <a href="#ppo">裁剪</a>
+  <a href="#quiz">自测</a>
+</nav>
+
+<main>
+<article class="article">
+
+  <header class="ch-hero" id="intro">
+    <h1>第五章　近端策略优化（PPO）</h1>
+    <p class="lead">策略梯度会走，但学习率难调：平地需要大步，悬崖边一步就掉下去，掉下去还很难爬回来。PPO 的办法是：新策略不许离旧策略太远，用裁剪把更新按在「近端」。</p>
+    <ol class="intuitions">
+      <li><i>一</i><span>步子太大，策略崩溃。从糟糕策略采出的轨迹，会把训练越带越差。</span></li>
+      <li><i>二</i><span>想要新策略不比旧的差：J(θ<sub>new</sub>) − J(θ<sub>old</sub>) ≥ 0。</span></li>
+      <li><i>三</i><span>比值 r = π<sub>θ</sub>(a|s) / π<sub>old</sub>(a|s)。r = 1 表示没改。</span></li>
+      <li><i>四</i><span>clip 把 r 卡在 [1−ε, 1+ε]。论文里 ε = 0.2。</span></li>
+      <li><i>五</i><span>第一次反向传播时新旧相同，PPO 退化成普通策略梯度。</span></li>
+    </ol>
+    <p class="cite">书 §5.1–5.2 · p.91–98</p>
+  </header>
+
+  <section class="sec" id="prob">
+    <h2>5.1　策略梯度法存在的问题</h2>
+    <p class="why"><strong>是什么。</strong>回顾 ∇J = E[ Σ G ∇log π ]，以及 θ ← θ + α ∇J。α 太大：新策略走太远，动作差之毫厘，从悬崖掉下去。α 太小：学得像爬。</p>
+    <p>奖励函数像山。平地为了走得动，学习率得偏大；一步踏进陡坡，同样的学习率会触发爆炸更新。图 5.1–5.3。掉到表现很差的策略之后，采出来的轨迹也差，再拿去训练，恢复很慢。</p>
+    <p class="why"><strong>问题一句话。</strong>训练出来的新策略可能比旧策略还差。有没有办法保证 J(θ<sub>new</sub>) − J(θ<sub>old</sub>) ≥ 0？式 (5.3)。</p>
+    <p class="cite">书 §5.1 · 图 5.1–5.3 · 式 (5.1)–(5.3) · p.91–93</p>
+
+    <div class="demo" id="cliffDemo">
+      <div class="demo-head">
+        <h3>迈一步：小步留下，大步掉下去</h3>
+        <p>示意。点两个按钮看球的位置。</p>
+      </div>
+      <div class="demo-body">
+        <svg class="plot" id="cliffSvg" viewBox="0 0 320 160" role="img" aria-label="悬崖示意"></svg>
+        <p class="tok-meta" id="cliffSay">球在坡上。还没走。</p>
+        <div class="ctl-row">
+          <button type="button" class="btn" id="cliffSmall">迈一小步</button>
+          <button type="button" class="btn btn-ghost" id="cliffBig">迈一大步</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="cliffReset">放回坡上</button>
+        </div>
+      </div>
+      <p class="demo-foot">真实损失曲面是几亿维的。这里只留下「大步会过冲」的手感。</p>
+    </div>
+    <p class="bridge"><strong>接下节。</strong>优化里有线搜索和置信域。PPO 走「在旧策略附近的信任区里更新」这一路，再用裁剪实现。</p>
+  </section>
+
+  <section class="sec" id="ppo">
+    <h2>5.2　近端：把比值裁进舒适区</h2>
+    <p class="why"><strong>是什么。</strong>线搜索：先定方向再迈步（普通梯度）。置信域：先圈一块「信任的邻域」，只在这块里找改进。图 5.4–5.5 · p.94。</p>
+    <p>PPO 看新旧策略在同一动作上的概率比：</p>
+    <div class="formula">
+      r<sub>t</sub>(θ) = π<sub>θ</sub>(a<sub>t</sub>|s<sub>t</sub>) / π<sub>θold</sub>(a<sub>t</sub>|s<sub>t</sub>)
+      <small>式 (5.10) · p.96。r = 1 表示这个动作的概率没变。</small>
+    </div>
+    <p>目标大致是 r × A。A 是优势（上一章的 GAE 或 TD）。若 r 冲出 [1−ε, 1+ε]，就裁回来再乘 A。ε 常用 0.2。图 5.6、表 5.1。</p>
+    <p class="why"><strong>裁剪在干什么。</strong>优势为正：想提高这个动作的概率，但不许一次提高超过 1+ε。优势为负：想压低，但不许一次压过 1−ε。策略被按在旧策略旁边，所以叫近端。</p>
+    <p>训练最开始 θ = θ<sub>old</sub>，r = 1，第一次反向传播和普通策略梯度一样。式 (5.8)(5.9) · p.96。</p>
+    <p class="cite">书 §5.2 · 图 5.6 · 表 5.1 · p.93–98</p>
+
+    <div class="demo" id="clipDemo">
+      <div class="demo-head">
+        <h3>拖比值 r 和优势 A</h3>
+        <p>ε = 0.2。左边是未裁的 rA，右边是 clip 之后。看哪一段被削平。</p>
+      </div>
+      <div class="demo-body">
+        <div class="ctl-row">
+          <label for="clipR">比值 r</label>
+          <input type="range" id="clipR" min="0.2" max="2.2" step="0.02" value="1.00">
+          <output class="mono" id="clipRo">1.00</output>
+        </div>
+        <div class="ctl-row">
+          <label for="clipA">优势 A</label>
+          <input type="range" id="clipA" min="-2" max="2" step="0.1" value="1.0">
+          <output class="mono" id="clipAo">1.0</output>
+        </div>
+        <table class="cmp">
+          <thead><tr><th></th><th>未裁 r·A</th><th>clip 后</th></tr></thead>
+          <tbody>
+            <tr><td>数值</td><td class="mono" id="clipRaw">—</td><td class="mono" id="clipCl">—</td></tr>
+          </tbody>
+        </table>
+        <p class="tok-meta" id="clipSay"></p>
+      </div>
+      <p class="demo-foot">r 落在 0.8～1.2 时，两边一样。冲出这条带子，裁剪开始工作。伪代码见图 5.7。</p>
+    </div>
+    <p class="bridge"><strong>下一章。</strong>把 clip 和 GAE 接进训练循环：采样一批，算优势，多轮更新。</p>
+  </section>
+
+  <section class="sec" id="recap">
+    <h2>合上这一章</h2>
+    <div class="recap">
+      <ol>
+        <li><strong>大步会崩。</strong>差策略采出差轨迹，恢复很慢。</li>
+        <li><strong>近端。</strong>只在旧策略旁边更新。</li>
+        <li><strong>比值 r。</strong>新概率除以旧概率。</li>
+        <li><strong>clip。</strong>r 卡在 [1−ε, 1+ε] 再乘优势。</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="quiz">
+    <h2>章末自测</h2>
+    <p>讲完了。下面几题核对本讲刚说过的概念。点选立刻看对错；做错也不会锁下一章。</p>
+    <div id="quizMount"></div>
+
+    <p class="next-chap"><strong>第六章 PPO 实战</strong> · 原书 p.99–103</p>
+    <p style="margin-top:20px">
+      <a class="btn" href="ch06.html">打开第六章</a>
+      <a class="btn btn-ghost" href="index.html" style="margin-left:8px">回到目录</a>
+    </p>
+  </section>
+
+</article>
+</main>
+<footer class="site">据《大语言模型、强化学习和多模态教程》§5.1–5.2 改写。讲解页。章末可自测，不锁关。</footer>
+<script src="common.js"></script>
+<script src="quiz.js"></script>
+<script src="ch05.js"></script>
+</body>
+</html>

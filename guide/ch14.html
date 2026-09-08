@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第十四章 CLIP · 教材讲解</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-ch" data-ch="ch14">
+
+<header class="topbar">
+  <a class="brand" href="index.html">
+    <span class="brand-seal" aria-hidden="true">讲</span>
+    <span class="brand-name">教材讲解</span>
+    <span class="brand-sub">第十四章</span>
+  </a>
+  <nav class="top-nav">
+    <a href="index.html">目录</a>
+    <a href="ch13.html">第十三章</a>
+    <a class="is-on" href="ch14.html">第十四章</a>
+    <a href="ch15.html">第十五章</a>
+  </nav>
+  <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+</header>
+
+<aside class="rail" aria-label="本章小节">
+  <p class="rail-k">CHAPTER 14</p>
+  <ol>
+    <li><a href="#intro"><b>0</b> 先抓直觉</a></li>
+    <li><a href="#dual"><b>14.2</b> 两个编码器</a></li>
+    <li><a href="#mat"><b>14.3</b> 对比矩阵</a></li>
+    <li><a href="#zero"><b>14.3.6</b> 零样本</a></li>
+    <li><a href="#recap"><b>→</b> 合上这一章</a></li>
+    <li><a href="#quiz"><b>?</b> 章末自测</a></li>
+  </ol>
+  <p class="rail-foot">对应原书 §14 · p.233–250。</p>
+</aside>
+
+<nav class="chap-jump">
+  <a href="#dual">双塔</a>
+  <a href="#mat">矩阵</a>
+  <a href="#zero">零样本</a>
+  <a href="#quiz">自测</a>
+</nav>
+
+<main>
+<article class="article">
+
+  <header class="ch-hero" id="intro">
+    <h1>第十四章　CLIP</h1>
+    <p class="lead">Contrastive Language-Image Pre-training。一边用 ViT 看图，一边用 Transformer 读字，把配对的图文拉近，把不配对的推远。学成之后，可以用一句话当分类器，也可以用一句话去搜图。</p>
+    <ol class="intuitions">
+      <li><i>一</i><span>两个编码器，一个嵌入空间。</span></li>
+      <li><i>二</i><span>一批里 N 张图 × N 句，对角是正例。</span></li>
+      <li><i>三</i><span>温度系数控制 softmax 的尖锐程度。</span></li>
+      <li><i>四</i><span>零样本：类别写成句子，图找最像的那句。</span></li>
+    </ol>
+    <p class="cite">书 §14 · 图 14.1、14.4 · p.233–250</p>
+  </header>
+
+  <section class="sec" id="dual">
+    <h2>14.2　图像编码器和文本编码器</h2>
+    <p>图像侧就是上一章的 ViT。文本侧是 Transformer 编码器 + 分词。两边输出都投影到同一维度 D，得到 I<sub>e</sub>、T<sub>e</sub>，形状 [B, D]。代码里还有一个可学习温度，初始化成 log(1/0.07)。p.241。</p>
+    <p>文本侧会用到因果或填充掩码（图 14.2、14.5、14.6），那是工程细节。直觉：图一句一对，进同一把尺子。</p>
+    <p class="cite">书 §14.2–14.3 · p.234–241</p>
+    <p class="bridge"><strong>接下节。</strong>尺子就是余弦相似度。对角亮，非对角暗。</p>
+  </section>
+
+  <section class="sec" id="mat">
+    <h2>14.3　对比学习的矩阵</h2>
+    <p class="why"><strong>是什么。</strong>图 14.1、图 14.4：一批里第 i 张图应该和第 i 句像，和其他句不像。相似度矩阵的对角线是正例。损失是对称的交叉熵：图对字、字对图各算一遍。</p>
+    <p class="cite">书 §14.3 · 图 14.1、14.4 · p.233、p.242</p>
+
+    <div class="demo" id="matDemo">
+      <div class="demo-head">
+        <h3>3×3 图文矩阵</h3>
+        <p>点一格。对角是配对，应当最亮。</p>
+      </div>
+      <div class="demo-body">
+        <div class="matrix" id="cmat"></div>
+        <p class="tok-meta" id="cmatSay"></p>
+      </div>
+      <p class="demo-foot">真实训练里对角不是人工涂绿，是靠梯度把配对的余弦相似度抬上去。</p>
+    </div>
+    <p class="bridge"><strong>接下节。</strong>训练完，类别名字写成句子，就可以不看任何该类训练图去做分类。</p>
+  </section>
+
+  <section class="sec" id="zero">
+    <h2>14.3.6　零样本分类</h2>
+    <p>把「一只猫」「一只狗」「一辆车」送进文本编码器，得到三句嵌入。图片走图像编码器，和三句比余弦，最大的那个当标签。没有为「猫」单独训一个分类头。</p>
+    <p>文搜图同理：文本嵌入去向量库里找近邻。第二十章会再写一遍落地步骤。</p>
+    <p class="cite">书 §14.3.6 · p.248</p>
+
+    <div class="demo" id="zeroDemo">
+      <div class="demo-head">
+        <h3>点一张「图」，看三句谁更像</h3>
+      </div>
+      <div class="demo-body">
+        <div class="seg" id="zeroSeg">
+          <button type="button" class="is-on" data-i="0">图：猫</button>
+          <button type="button" data-i="1">图：公共汽车</button>
+          <button type="button" data-i="2">图：狗</button>
+        </div>
+        <div class="bars" id="zeroBars"></div>
+        <p class="tok-meta" id="zeroSay"></p>
+      </div>
+      <p class="demo-foot">分数是教学用的假余弦。真正 CLIP 用归一化向量点积再除以温度。</p>
+    </div>
+    <p class="bridge"><strong>下一章。</strong>CLIP 的图像向量能不能当成 GPT 的「前几个字」，让模型看图说话？ClipCap。</p>
+  </section>
+
+  <section class="sec" id="recap">
+    <h2>合上这一章</h2>
+    <div class="recap">
+      <ol>
+        <li><strong>双塔。</strong>ViT + 文本 Transformer，同一空间。</li>
+        <li><strong>对角正例。</strong>对比学习。</li>
+        <li><strong>零样本。</strong>类别写成句子。</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="quiz">
+    <h2>章末自测</h2>
+    <p>讲完了。下面几题核对本讲刚说过的概念。点选立刻看对错；做错也不会锁下一章。</p>
+    <div id="quizMount"></div>
+
+    <p class="next-chap"><strong>第十五章 ClipCap（图生文）</strong> · 原书 p.251–264</p>
+    <p style="margin-top:20px">
+      <a class="btn" href="ch15.html">打开第十五章</a>
+      <a class="btn btn-ghost" href="index.html" style="margin-left:8px">回到目录</a>
+    </p>
+  </section>
+
+</article>
+</main>
+<footer class="site">据《大语言模型、强化学习和多模态教程》§14 改写。讲解页。章末可自测，不锁关。</footer>
+<script src="common.js"></script>
+<script src="quiz.js"></script>
+<script src="ch14.js"></script>
+</body>
+</html>

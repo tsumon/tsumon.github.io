@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第七章 PPO 背后的数学 · 教材讲解</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-ch" data-ch="ch07">
+
+<header class="topbar">
+  <a class="brand" href="index.html">
+    <span class="brand-seal" aria-hidden="true">讲</span>
+    <span class="brand-name">教材讲解</span>
+    <span class="brand-sub">第七章</span>
+  </a>
+  <nav class="top-nav">
+    <a href="index.html">目录</a>
+    <a href="ch06.html">第六章</a>
+    <a class="is-on" href="ch07.html">第七章</a>
+    <a href="ch08.html">第八章</a>
+  </nav>
+  <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+</header>
+
+<aside class="rail" aria-label="本章小节">
+  <p class="rail-k">CHAPTER 7</p>
+  <ol>
+    <li><a href="#intro"><b>0</b> 先抓直觉</a></li>
+    <li><a href="#kl"><b>7.1.1</b> KL 散度</a></li>
+    <li><a href="#is"><b>7.1.3</b> 重要性采样</a></li>
+    <li><a href="#surr"><b>7.2</b> 替代目标</a></li>
+    <li><a href="#recap"><b>→</b> 合上这一章</a></li>
+    <li><a href="#quiz"><b>?</b> 章末自测</a></li>
+  </ol>
+  <p class="rail-foot">对应原书 §7.1–7.3 · p.105–118。</p>
+</aside>
+
+<nav class="chap-jump">
+  <a href="#kl">KL</a>
+  <a href="#is">重要性采样</a>
+  <a href="#surr">替代目标</a>
+  <a href="#quiz">自测</a>
+</nav>
+
+<main>
+<article class="article">
+
+  <header class="ch-hero" id="intro">
+    <h1>第七章　PPO 背后的数学</h1>
+    <p class="lead">PPO 要同时干两件事：别让策略崩，还想把旧数据再用一遍。这一章把两块积木摊开：KL 衡量两个分布有多不像；重要性采样让你能用 b 抽的样本去估计 π 的期望。替代目标则是在旧策略旁边优化一个下界。</p>
+    <ol class="intuitions">
+      <li><i>一</i><span>KL(p∥q) 问：用 q 来描述真正的 p，平均要多付多少「惊讶」。</span></li>
+      <li><i>二</i><span>KL 不是距离：KL(p∥q) 一般不等于 KL(q∥p)。</span></li>
+      <li><i>三</i><span>重要性采样：从 b 抽样，每个样本乘 π/b，期望就对上 π。</span></li>
+      <li><i>四</i><span>b 离 π 太远，权重爆炸，方差炸。所以策略不能走太远。</span></li>
+      <li><i>五</i><span>PPO 的 clip 是在近似「优化一个局部下界」。</span></li>
+    </ol>
+    <p class="cite">书 §7.1–7.3 · p.105–118</p>
+  </header>
+
+  <section class="sec" id="kl">
+    <h2>7.1.1　KL 散度</h2>
+    <p class="why"><strong>是什么。</strong>两个概率分布 p 和 q 有多不一样。离散时：</p>
+    <div class="formula">
+      D<sub>KL</sub>(p∥q) = Σ<sub>x</sub> p(x) log (p(x) / q(x))
+      <small>书 §7.1.1 · p.105–107。硬币例子见表 7.1–7.4。</small>
+    </div>
+    <p>p 是「真的」，q 是「你以为的」。q 把真的高概率事件估得很低，KL 就大。p = q 时 KL = 0。</p>
+    <p>书用硬币：正面真正是 0.5。三个人分别估计成不同的 q，谁的 KL 更大，谁错得更远。</p>
+    <p class="cite">书 §7.1.1 · 表 7.1–7.4 · p.105–107</p>
+
+    <div class="demo" id="klDemo">
+      <div class="demo-head">
+        <h3>真硬币 p=0.5，拖你的估计 q</h3>
+        <p>正面概率。KL(p∥q) 随 q 离开 0.5 变大。</p>
+      </div>
+      <div class="demo-body">
+        <div class="ctl-row">
+          <label for="klQ">q(正面)</label>
+          <input type="range" id="klQ" min="0.05" max="0.95" step="0.01" value="0.80">
+          <output class="mono" id="klQo">0.80</output>
+        </div>
+        <div class="loss-board">
+          <p class="eq">KL(p∥q)，p=0.5</p>
+          <div class="num" id="klV">—</div>
+          <p class="say" id="klSay"></p>
+        </div>
+      </div>
+      <p class="demo-foot">PPO / GRPO 里常出现 D<sub>KL</sub>(π<sub>θ</sub>∥π<sub>ref</sub>)：正在学的策略别离参考模型太远。同一把尺子。</p>
+    </div>
+    <p class="bridge"><strong>接下节。</strong>旧策略采的数据，怎么拿来估新策略的期望？重要性采样。</p>
+  </section>
+
+  <section class="sec" id="is">
+    <h2>7.1.3　重要性采样</h2>
+    <p class="why"><strong>是什么。</strong>想算 π 下 f(x) 的期望，但样本是从另一个分布 b 抽的。补一个权重 π(x)/b(x)：</p>
+    <div class="formula">
+      E<sub>x∼π</sub>[f(x)] = E<sub>x∼b</sub> [ (π(x)/b(x)) f(x) ]
+      <small>图 7.1–7.3 · p.108–111。π 和 b 在 x 上差得越多，这个比越极端。</small>
+    </div>
+    <p class="why"><strong>和 PPO 的关系。</strong>轨迹是旧策略采的（扮演 b），却要优化新策略 π。比值 r 正是这个权重。b 离 π 太远，少数样本会带巨大权重，方差爆炸——又回到「别走太远」。</p>
+    <p class="cite">书 §7.1.3 · 图 7.1–7.3 · p.108–111</p>
+
+    <div class="demo" id="isDemo">
+      <div class="demo-head">
+        <h3>从 b 抽到「3」，权重是多少</h3>
+        <p>教学：动作像掷出一个数字。拖 π 和 b 在这个点上的概率，看 π/b。</p>
+      </div>
+      <div class="demo-body">
+        <div class="ctl-row">
+          <label for="isPi">π(这个动作)</label>
+          <input type="range" id="isPi" min="0.02" max="0.9" step="0.01" value="0.40">
+          <output class="mono" id="isPio">0.40</output>
+        </div>
+        <div class="ctl-row">
+          <label for="isB">b(这个动作)</label>
+          <input type="range" id="isB" min="0.02" max="0.9" step="0.01" value="0.10">
+          <output class="mono" id="isBo">0.10</output>
+        </div>
+        <div class="loss-board">
+          <p class="eq">权重 π / b</p>
+          <div class="num" id="isW">—</div>
+          <p class="say" id="isSay"></p>
+        </div>
+      </div>
+      <p class="demo-foot">b 很小而 π 很大：这个罕见样本会被放大很多倍。clip 就是不让这个比随便冲出 [0.8, 1.2]。</p>
+    </div>
+    <p class="bridge"><strong>接下节。</strong>有了「在附近估计」，可以构造一个比原目标更好处理的替代函数。</p>
+  </section>
+
+  <section class="sec" id="surr">
+    <h2>7.2　替代目标</h2>
+    <p class="why"><strong>是什么。</strong>原目标 J(θ) 在 θ 一变、采样分布一变时很难直接优化。做法是：在旧策略周围构造一个<strong>下界</strong>（替代目标），保证优化这个下界时，真目标也不会变差。图 7.4：推下界，原函数跟着往上。</p>
+    <p>PPO 没有每次去解带 KL 约束的置信域问题（那是 TRPO 的重活），而是用 clip 当一个便宜的近端约束。§7.3 还补充了状态访问分布、全变差距离：它们说明「策略差一点点，占到的状态也会差」，所以近端不仅是动作概率近，连路过的状态都更像。</p>
+    <p class="cite">书 §7.2–7.3 · 图 7.4 · p.112–118</p>
+    <p>人话收束：<strong>旧数据能用，是因为新策略还住在旧策略隔壁；clip 就是那堵墙。</strong></p>
+    <p class="bridge"><strong>下一章。</strong>能不能连价值网络也省掉？GRPO 用一组轨迹互相比较。</p>
+  </section>
+
+  <section class="sec" id="recap">
+    <h2>合上这一章</h2>
+    <div class="recap">
+      <ol>
+        <li><strong>KL。</strong>两个分布差多少。参考模型用它拉住新策略。</li>
+        <li><strong>重要性采样。</strong>权重 π/b。差太远就爆炸。</li>
+        <li><strong>替代目标。</strong>在近处优化下界。clip 是工程上的近端。</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="quiz">
+    <h2>章末自测</h2>
+    <p>讲完了。下面几题核对本讲刚说过的概念。点选立刻看对错；做错也不会锁下一章。</p>
+    <div id="quizMount"></div>
+
+    <p class="next-chap"><strong>第八章 组相对策略优化（GRPO）</strong> · 原书 p.119–125</p>
+    <p style="margin-top:20px">
+      <a class="btn" href="ch08.html">打开第八章</a>
+      <a class="btn btn-ghost" href="index.html" style="margin-left:8px">回到目录</a>
+    </p>
+  </section>
+
+</article>
+</main>
+<footer class="site">据《大语言模型、强化学习和多模态教程》§7.1–7.3 改写。讲解页。章末可自测，不锁关。</footer>
+<script src="common.js"></script>
+<script src="quiz.js"></script>
+<script src="ch07.js"></script>
+</body>
+</html>

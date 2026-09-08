@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第九章 大语言模型训练概述 · 教材讲解</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-ch" data-ch="ch09">
+
+<header class="topbar">
+  <a class="brand" href="index.html">
+    <span class="brand-seal" aria-hidden="true">讲</span>
+    <span class="brand-name">教材讲解</span>
+    <span class="brand-sub">第九章</span>
+  </a>
+  <nav class="top-nav">
+    <a href="index.html">目录</a>
+    <a href="ch08.html">第八章</a>
+    <a class="is-on" href="ch09.html">第九章</a>
+    <a href="ch10.html">第十章</a>
+  </nav>
+  <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+</header>
+
+<aside class="rail" aria-label="本章小节">
+  <p class="rail-k">CHAPTER 9</p>
+  <ol>
+    <li><a href="#intro"><b>0</b> 先抓直觉</a></li>
+    <li><a href="#pipe"><b>9.1</b> 三阶段</a></li>
+    <li><a href="#rlhf"><b>9.2</b> 三种算法</a></li>
+    <li><a href="#recap"><b>→</b> 合上这一章</a></li>
+    <li><a href="#quiz"><b>?</b> 章末自测</a></li>
+  </ol>
+  <p class="rail-foot">对应原书 §9.1–9.2 · p.127–132。</p>
+</aside>
+
+<nav class="chap-jump">
+  <a href="#pipe">流程</a>
+  <a href="#rlhf">RLHF</a>
+  <a href="#quiz">自测</a>
+</nav>
+
+<main>
+<article class="article">
+
+  <header class="ch-hero" id="intro">
+    <h1>第九章　大语言模型训练概述</h1>
+    <p class="lead">第二部分的倒立摆，到这里换成「写下一句人话」。流程仍分三段：先在海量文本上预训练，再用指令–回答做监督微调，最后用人类偏好做强化学习。PPO、DPO、GRPO 是第三段的三种走法。</p>
+    <ol class="intuitions">
+      <li><i>一</i><span>预训练还是第一章的 NTP：看见前面，猜后面。</span></li>
+      <li><i>二</i><span>SFT 换成「按指令回答」。常常只对答案算损失。</span></li>
+      <li><i>三</i><span>RLHF 把人类偏好变成更新信号。</span></li>
+      <li><i>四</i><span>PPO 要奖励模型；DPO 直接吃偏好对；GRPO 一组回答里比相对。</span></li>
+    </ol>
+    <p class="cite">书 §9.1–9.2 · 图 9.1–9.4 · p.127–131</p>
+  </header>
+
+  <section class="sec" id="pipe">
+    <h2>9.1　预训练 → SFT → RLHF</h2>
+    <p class="why"><strong>是什么。</strong>图 9.1：左边预训练大语言模型，中间 SFT（示例数据集），右边 RLHF（人类反馈数据集），再交给用户。</p>
+    <p>预训练：数据仍是「abcd」这种文本。希望 π(b|a) π(c|ab) π(d|abc) 尽量大。式 (9.1)。和第一章交叉熵是同一件事。</p>
+    <p>监督微调：数据变成「指令 + 人工写的回答」。表 9.1 对照：预训练海量、无人工标签；SFT 规模小、有指令格式。实现上经常把提示词那一段的损失 mask 掉，只训练回答（第十章图 10.2）。</p>
+    <p class="cite">书 §9.1.1–9.1.2 · 图 9.1 · 表 9.1 · 式 (9.1) · p.127–128</p>
+
+    <div class="demo" id="pipeDemo">
+      <div class="demo-head">
+        <h3>点一个阶段</h3>
+        <p>看数据从哪来、损失在算什么。</p>
+      </div>
+      <div class="demo-body">
+        <div class="flow" id="pipeFlow">
+          <button type="button" class="is-on" data-k="pt"><b>预训练</b><small>海量文本 NTP</small></button>
+          <button type="button" data-k="sft"><b>SFT</b><small>指令–回答</small></button>
+          <button type="button" data-k="rlhf"><b>RLHF</b><small>人类偏好</small></button>
+        </div>
+        <p class="tok-meta" id="pipeSay"></p>
+      </div>
+      <p class="demo-foot">三阶段不是互相替代。后面的阶段站在前面的权重上继续拧。</p>
+    </div>
+    <p class="bridge"><strong>接下节。</strong>第三阶段有三条常用路。点开对比。</p>
+  </section>
+
+  <section class="sec" id="rlhf">
+    <h2>9.2　PPO、DPO、GRPO</h2>
+    <p class="why"><strong>是什么。</strong>图 9.2 把 RLHF 常用算法摆在一起。书后三章各走一条：第十章 DPO，第十一章 PPO 复刻 InstructGPT，第十二章 GRPO / DAPO 复刻 DeepSeek-R1 的味道。</p>
+    <ul class="why" style="padding-left:1.2em">
+      <li><strong>PPO</strong>：要先训一个奖励模型 RM，再按第五章的 clip 更新策略，并用 KL 拉回 SFT。</li>
+      <li><strong>DPO</strong>：跳过 RM。偏好对 (chosen, rejected) 直接变成损失函数。口诀：你的 LLM 实际上是一个奖励模型。</li>
+      <li><strong>GRPO</strong>：同一提示采一组回答，组内标准化优势，不必价值网。图 9.3–9.4 就是第八章那条目标。</li>
+    </ul>
+    <p class="cite">书 §9.2.1–9.2.3 · 图 9.2–9.4 · p.129–131</p>
+
+    <div class="demo" id="algDemo">
+      <div class="demo-head">
+        <h3>三张卡片</h3>
+        <p>点一张，看要不要奖励模型、要不要 Critic、吃什么数据。</p>
+      </div>
+      <div class="demo-body">
+        <div class="flow" id="algFlow">
+          <button type="button" class="is-on" data-k="ppo"><b>PPO</b><small>RM + clip</small></button>
+          <button type="button" data-k="dpo"><b>DPO</b><small>偏好对</small></button>
+          <button type="button" data-k="grpo"><b>GRPO</b><small>组内相对</small></button>
+        </div>
+        <table class="cmp">
+          <thead><tr><th>项</th><th id="algH">PPO</th></tr></thead>
+          <tbody id="algBody"></tbody>
+        </table>
+      </div>
+      <p class="demo-foot">没有绝对最好。有现成偏好对、想少训一个 RM，DPO 省事；要逐步 KL、要对齐得细，PPO 仍常见；要省 Critic、同一题多种答法，GRPO 对路。</p>
+    </div>
+    <p class="bridge"><strong>下一章。</strong>先走最省奖励模型的那条：DPO。</p>
+  </section>
+
+  <section class="sec" id="recap">
+    <h2>合上这一章</h2>
+    <div class="recap">
+      <ol>
+        <li><strong>预训练。</strong>NTP，式 (9.1)。</li>
+        <li><strong>SFT。</strong>指令–回答，常只对答案算损失。</li>
+        <li><strong>RLHF 三路。</strong>PPO / DPO / GRPO。</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="quiz">
+    <h2>章末自测</h2>
+    <p>讲完了。下面几题核对本讲刚说过的概念。点选立刻看对错；做错也不会锁下一章。</p>
+    <div id="quizMount"></div>
+
+    <p class="next-chap"><strong>第十章 使用 DPO 微调大语言模型</strong> · 原书 p.133–157</p>
+    <p style="margin-top:20px">
+      <a class="btn" href="ch10.html">打开第十章</a>
+      <a class="btn btn-ghost" href="index.html" style="margin-left:8px">回到目录</a>
+    </p>
+  </section>
+
+</article>
+</main>
+<footer class="site">据《大语言模型、强化学习和多模态教程》§9.1–9.2 改写。讲解页。章末可自测，不锁关。</footer>
+<script src="common.js"></script>
+<script src="quiz.js"></script>
+<script src="ch09.js"></script>
+</body>
+</html>

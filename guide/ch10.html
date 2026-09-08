@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第十章 使用 DPO 微调大语言模型 · 教材讲解</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-ch" data-ch="ch10">
+
+<header class="topbar">
+  <a class="brand" href="index.html">
+    <span class="brand-seal" aria-hidden="true">讲</span>
+    <span class="brand-name">教材讲解</span>
+    <span class="brand-sub">第十章</span>
+  </a>
+  <nav class="top-nav">
+    <a href="index.html">目录</a>
+    <a href="ch09.html">第九章</a>
+    <a class="is-on" href="ch10.html">第十章</a>
+    <a href="ch11.html">第十一章</a>
+  </nav>
+  <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+</header>
+
+<aside class="rail" aria-label="本章小节">
+  <p class="rail-k">CHAPTER 10</p>
+  <ol>
+    <li><a href="#intro"><b>0</b> 先抓直觉</a></li>
+    <li><a href="#data"><b>10.1.1</b> 偏好数据</a></li>
+    <li><a href="#obj"><b>10.1.2</b> DPO 目标</a></li>
+    <li><a href="#sft"><b>10.2</b> 只对答案算损失</a></li>
+    <li><a href="#recap"><b>→</b> 合上这一章</a></li>
+    <li><a href="#quiz"><b>?</b> 章末自测</a></li>
+  </ol>
+  <p class="rail-foot">对应原书 §10.1–10.2 · p.133–157。讲解页，不把训练脚本抄一遍。</p>
+</aside>
+
+<nav class="chap-jump">
+  <a href="#data">偏好</a>
+  <a href="#obj">目标</a>
+  <a href="#sft">SFT</a>
+  <a href="#quiz">自测</a>
+</nav>
+
+<main>
+<article class="article">
+
+  <header class="ch-hero" id="intro">
+    <h1>第十章　使用 DPO 微调大语言模型</h1>
+    <p class="lead">Direct Preference Optimization：直接偏好优化。不训奖励模型，一对「更喜欢 / 不喜欢」就能当损失。书上的口诀是：你的大语言模型实际上是一个奖励模型。</p>
+    <ol class="intuitions">
+      <li><i>一</i><span>一条样本三件套：prompt、chosen、rejected。</span></li>
+      <li><i>二</i><span>正负例太像，或出现偏好循环，数据会废。</span></li>
+      <li><i>三</i><span>损失：拉高 chosen 相对 rejected 的对数几率，并用 β 拉住参考模型。</span></li>
+      <li><i>四</i><span>SFT 阶段：交叉熵只落在答案 token 上。</span></li>
+    </ol>
+    <p class="cite">书 §10.1–10.2 · p.133–157</p>
+  </header>
+
+  <section class="sec" id="data">
+    <h2>10.1.1　偏好数据集</h2>
+    <p class="why"><strong>是什么。</strong>JSON 长这样：prompt「这部电影怎么样？」，chosen「这部电影很好看。」，rejected「这部电影不好看。」p.133。</p>
+    <p>来源可以是：调温度让模型多写几句再让人标；产品里「这两个回答选一个」；手工写；合成后再人工审核；开源偏好集。</p>
+    <p class="why"><strong>坑。</strong>正负例几乎一样（「很好看」vs「挺好看」），人自己都分不清。或者出现循环：同一个人标 A≻B，另一个人标 B≻A，模型看见 A≻B≻A，什么都学不到。p.133–134。</p>
+    <p class="cite">书 §10.1.1 · p.133–134</p>
+
+    <div class="demo" id="prefDemo">
+      <div class="demo-head">
+        <h3>点 chosen 或 rejected</h3>
+        <p>同一提示词，人类更喜欢哪一句。</p>
+      </div>
+      <div class="demo-body">
+        <p class="cite">prompt：这部电影怎么样？</p>
+        <div class="pref" id="prefPair">
+          <button type="button" class="col win" data-k="w"><span class="k">chosen 更喜欢</span>这部电影很好看。</button>
+          <button type="button" class="col lose" data-k="l"><span class="k">rejected 不喜欢</span>这部电影不好看。</button>
+        </div>
+        <p class="tok-meta" id="prefSay"></p>
+      </div>
+      <p class="demo-foot">DPO 要的不是「这句话绝对分」，而是「相对另一句，哪句更该抬高概率」。</p>
+    </div>
+    <p class="bridge"><strong>接下节。</strong>这个相对关系怎么写进一个可反传的式子。</p>
+  </section>
+
+  <section class="sec" id="obj">
+    <h2>10.1.2　DPO 目标函数</h2>
+    <p>π<sub>θ</sub> 是正在训练的模型，π<sub>ref</sub> 是冻结的参考（通常是 SFT 完的那份）。y<sub>w</sub> 是 chosen，y<sub>l</sub> 是 rejected。式 (10.1) 的核心是：</p>
+    <div class="formula">
+      β ( log π<sub>θ</sub>(y<sub>w</sub>|x)/π<sub>θ</sub>(y<sub>l</sub>|x) − log π<sub>ref</sub>(y<sub>w</sub>|x)/π<sub>ref</sub>(y<sub>l</sub>|x) )
+      <small>再送进 sigmoid，取 log。希望括号里的数尽量大：相对参考模型而言，chosen 比 rejected 更占优。</small>
+    </div>
+    <p>一段话的概率是逐步 token 概率连乘。式 (10.2)。实现上对 log 概率求和。</p>
+    <p>β 大：更不敢离开参考模型。β 小：更敢为了偏好大改。</p>
+    <p class="cite">书 §10.1.2 · 式 (10.1)(10.2) · p.134</p>
+
+    <div class="demo" id="dpoDemo">
+      <div class="demo-head">
+        <h3>拖两个对数几率差</h3>
+        <p>教学：用「θ 的 log 比 − ref 的 log 比」当括号里的数，再看 sigmoid。β 越大，同样差距被放大得越狠，也更受 ref 牵制。</p>
+      </div>
+      <div class="demo-body">
+        <div class="ctl-row">
+          <label for="dpoM">模型 log 比</label>
+          <input type="range" id="dpoM" min="-3" max="3" step="0.1" value="0.4">
+          <output class="mono" id="dpoMo">0.4</output>
+        </div>
+        <div class="ctl-row">
+          <label for="dpoR">参考 log 比</label>
+          <input type="range" id="dpoR" min="-3" max="3" step="0.1" value="0.0">
+          <output class="mono" id="dpoRo">0.0</output>
+        </div>
+        <div class="ctl-row">
+          <label for="dpoB">β</label>
+          <input type="range" id="dpoB" min="0.1" max="2" step="0.1" value="0.5">
+          <output class="mono" id="dpoBo">0.5</output>
+        </div>
+        <div class="loss-board">
+          <p class="eq">σ( β (Δθ − Δref) )</p>
+          <div class="num" id="dpoS">—</div>
+          <p class="say" id="dpoSay"></p>
+        </div>
+      </div>
+      <p class="demo-foot">这个数靠近 1，说明模型已经把 chosen 相对 rejected 分得很开。损失是 −log(它)，所以还想再推高。</p>
+    </div>
+    <p class="bridge"><strong>接下节。</strong>DPO 之前通常先 SFT。SFT 的损失不要算在提示词上。</p>
+  </section>
+
+  <section class="sec" id="sft">
+    <h2>10.2　SFT：损失只落在答案上</h2>
+    <p class="why"><strong>是什么。</strong>图 10.1–10.3：一条样本是「指令 + 回答」。预测下一个 token 时，指令那几格的交叉熵丢掉（mask），只对回答部分反传。图 10.2 画得很直白：提示词不算，答案算。</p>
+    <p>为什么？提示词是用户给的，模型不必学会「重新打一遍题目」。它要学会的是：题目已经在了，后面怎么写。</p>
+    <p class="cite">书 §10.2.1 · 图 10.1–10.4 · p.135–147</p>
+
+    <div class="demo" id="maskDemo">
+      <div class="demo-head">
+        <h3>灰色不算损失，朱砂算</h3>
+        <p>点「切换」。看哪些 token 进交叉熵。</p>
+      </div>
+      <div class="demo-body">
+        <div class="chips" id="maskChips"></div>
+        <p class="tok-meta" id="maskSay"></p>
+        <button type="button" class="btn" id="maskTog" style="margin-top:12px">只看答案 / 整句都算</button>
+      </div>
+      <p class="demo-foot">批次里把这件事推广：从 model_inputs 里找到回答的起始下标，再切片算损失。图 10.3、图 10.4。</p>
+    </div>
+    <p class="bridge"><strong>下一章。</strong>如果走 InstructGPT 那条：SFT 之后先训 RM，再用 PPO。奖励怎么分到每一个 token 上？</p>
+  </section>
+
+  <section class="sec" id="recap">
+    <h2>合上这一章</h2>
+    <div class="recap">
+      <ol>
+        <li><strong>偏好三件套。</strong>prompt / chosen / rejected。小心循环和太像的正负例。</li>
+        <li><strong>DPO。</strong>拉高 chosen 相对 rejected 的对数几率，β 拉住 π<sub>ref</sub>。</li>
+        <li><strong>SFT 掩码。</strong>损失只落在答案 token。</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="quiz">
+    <h2>章末自测</h2>
+    <p>讲完了。下面几题核对本讲刚说过的概念。点选立刻看对错；做错也不会锁下一章。</p>
+    <div id="quizMount"></div>
+
+    <p class="next-chap"><strong>第十一章 使用 PPO 微调大语言模型</strong> · 原书 p.159–179</p>
+    <p style="margin-top:20px">
+      <a class="btn" href="ch11.html">打开第十一章</a>
+      <a class="btn btn-ghost" href="index.html" style="margin-left:8px">回到目录</a>
+    </p>
+  </section>
+
+</article>
+</main>
+<footer class="site">据《大语言模型、强化学习和多模态教程》§10.1–10.2 改写。讲解页。章末可自测，不锁关。</footer>
+<script src="common.js"></script>
+<script src="quiz.js"></script>
+<script src="ch10.js"></script>
+</body>
+</html>

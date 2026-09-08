@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第六章 PPO 实战 · 教材讲解</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page-ch" data-ch="ch06">
+
+<header class="topbar">
+  <a class="brand" href="index.html">
+    <span class="brand-seal" aria-hidden="true">讲</span>
+    <span class="brand-name">教材讲解</span>
+    <span class="brand-sub">第六章</span>
+  </a>
+  <nav class="top-nav">
+    <a href="index.html">目录</a>
+    <a href="ch05.html">第五章</a>
+    <a class="is-on" href="ch06.html">第六章</a>
+    <a href="ch07.html">第七章</a>
+  </nav>
+  <div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+</header>
+
+<aside class="rail" aria-label="本章小节">
+  <p class="rail-k">CHAPTER 6</p>
+  <ol>
+    <li><a href="#intro"><b>0</b> 先抓直觉</a></li>
+    <li><a href="#net"><b>6.1</b> 网络</a></li>
+    <li><a href="#loop"><b>6.2–6.4</b> 训练循环</a></li>
+    <li><a href="#recap"><b>→</b> 合上这一章</a></li>
+    <li><a href="#quiz"><b>?</b> 章末自测</a></li>
+  </ol>
+  <p class="rail-foot">对应原书 §6.1–6.4 · p.99–103。</p>
+</aside>
+
+<nav class="chap-jump">
+  <a href="#net">网络</a>
+  <a href="#loop">循环</a>
+  <a href="#quiz">自测</a>
+</nav>
+
+<main>
+<article class="article">
+
+  <header class="ch-hero" id="intro">
+    <h1>第六章　PPO 实战</h1>
+    <p class="lead">上一章把 clip 讲清楚了。这一章对着倒立摆，把网络和训练循环接起来：采样一批轨迹、用 GAE 算优势、同一批数据重复更新几轮，然后把新策略变成下一轮的旧策略。</p>
+    <ol class="intuitions">
+      <li><i>一</i><span>一张骨干，两个头：Actor 出动作概率，Critic 出价值标量。</span></li>
+      <li><i>二</i><span>先用当前策略与环境玩一会儿，把 (s,a,r) 记下来。</span></li>
+      <li><i>三</i><span>用 GAE 从后往前扫，得到每一步的优势。</span></li>
+      <li><i>四</i><span>同一批数据上做 K 轮 clip 更新——这就是比纯 on-policy 更省样本的地方。</span></li>
+    </ol>
+    <p class="cite">书 §6.1–6.4 · p.99–103</p>
+  </header>
+
+  <section class="sec" id="net">
+    <h2>6.1　网络结构</h2>
+    <p class="why"><strong>是什么。</strong>倒立摆状态是 4 个数，动作是 2 个。网络吃长度为 4 的向量。公共的隐藏层之后分叉：策略头输出两个 logit，softmax 成 π；价值头输出一个数 V(s)。</p>
+    <p>两个头可以共享前面几层，因为「理解杆在哪」对演戏和打分都有用。损失也是两块：策略的 clip 目标，外加价值网拟合回报的误差（常加一点熵，鼓励别过早变成确定性）。</p>
+    <p class="cite">书 §6.1 · p.99</p>
+    <div class="demo" id="netDemo">
+      <div class="demo-head">
+        <h3>点一层，看它干什么</h3>
+      </div>
+      <div class="demo-body">
+        <div class="flow" id="netFlow">
+          <button type="button" class="is-on" data-k="in"><b>状态 4 维</b><small>位置速度角度角速度</small></button>
+          <button type="button" data-k="hid"><b>隐藏层</b><small>共享骨干</small></button>
+          <button type="button" data-k="pi"><b>策略头</b><small>左 / 右概率</small></button>
+          <button type="button" data-k="v"><b>价值头</b><small>一个标量 V</small></button>
+        </div>
+        <p class="tok-meta" id="netSay"></p>
+      </div>
+      <p class="demo-foot">书上的实现细节以代码为准。这里只要看见「两个头」。</p>
+    </div>
+    <p class="bridge"><strong>接下节。</strong>网络会算了。一轮训练怎么走？</p>
+  </section>
+
+  <section class="sec" id="loop">
+    <h2>6.2–6.4　采样、GAE、再更新</h2>
+    <p class="why"><strong>是什么。</strong>PPO 的一步大循环通常是：</p>
+    <ol class="why" style="padding-left:1.2em">
+      <li>用 π<sub>old</sub> 在环境里滚若干步或若干回合，记下状态、动作、奖励、旧概率。</li>
+      <li>用价值网算每一步的 V，再按第四章的 GAE 从后往前得到优势 A（§6.3）。</li>
+      <li>把这批数据打乱，重复 K 个 epoch：每次算比值 r，代入 clip 目标，反向传播（§6.2、§6.4）。</li>
+      <li>更新结束，当前 π 变成下一轮的 π<sub>old</sub>。</li>
+    </ol>
+    <p>同一批轨迹能用好几轮，是因为 clip 把策略锁在旧策略附近——走不太远，重要性采样才不至于炸。图 6.1 是倒立摆上奖励随训练上升的示意。</p>
+    <p class="cite">书 §6.2–6.4 · 图 6.1 · p.99–103</p>
+
+    <div class="demo" id="loopDemo">
+      <div class="demo-head">
+        <h3>跑一轮 PPO</h3>
+        <p>点「下一步」。四块依次亮。示意奖励会往上走一点。</p>
+      </div>
+      <div class="demo-body">
+        <div class="loop" id="ppoCards">
+          <button type="button" data-st="0"><span class="n">1</span><b>采集</b><small>用旧策略玩，记下 (s,a,r)。</small></button>
+          <button type="button" data-st="1"><span class="n">2</span><b>GAE</b><small>从后往前扫优势。</small></button>
+          <button type="button" data-st="2"><span class="n">3</span><b>clip 更新</b><small>同一批重复 K 轮。</small></button>
+          <button type="button" data-st="3"><span class="n">4</span><b>换旧策略</b><small>新 π 变成下一轮的 π<sub>old</sub>。</small></button>
+        </div>
+        <div class="hill-meta">
+          <span>示意回报 <b class="mono" id="ppoR">12</b></span>
+          <span>大循环 <b class="mono" id="ppoN">0</b></span>
+        </div>
+        <p class="tok-meta" id="ppoSay">还没走。点「下一步」从采集开始。</p>
+        <div class="ctl-row">
+          <button type="button" class="btn" id="ppoGo">下一步</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="ppoReset">从头</button>
+        </div>
+      </div>
+      <p class="demo-foot">这不是真的在训倒立摆。真训练还要处理结束状态、标准化优势、价值损失系数。骨架就是这四拍。</p>
+    </div>
+    <p class="bridge"><strong>下一章。</strong>clip 为什么够用？KL、重要性采样、替代目标。</p>
+  </section>
+
+  <section class="sec" id="recap">
+    <h2>合上这一章</h2>
+    <div class="recap">
+      <ol>
+        <li><strong>两个头。</strong>策略出概率，价值出标量。</li>
+        <li><strong>先玩再算。</strong>采集 → GAE → 多轮 clip → 换旧策略。</li>
+        <li><strong>数据能复用几轮</strong>，是因为更新被按在近端。</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="quiz">
+    <h2>章末自测</h2>
+    <p>讲完了。下面几题核对本讲刚说过的概念。点选立刻看对错；做错也不会锁下一章。</p>
+    <div id="quizMount"></div>
+
+    <p class="next-chap"><strong>第七章 PPO 背后的数学</strong> · 原书 p.105–118</p>
+    <p style="margin-top:20px">
+      <a class="btn" href="ch07.html">打开第七章</a>
+      <a class="btn btn-ghost" href="index.html" style="margin-left:8px">回到目录</a>
+    </p>
+  </section>
+
+</article>
+</main>
+<footer class="site">据《大语言模型、强化学习和多模态教程》§6.1–6.4 改写。讲解页。章末可自测，不锁关。</footer>
+<script src="common.js"></script>
+<script src="quiz.js"></script>
+<script src="ch06.js"></script>
+</body>
+</html>
