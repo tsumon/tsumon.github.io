@@ -9,6 +9,8 @@
 <link rel="stylesheet" href="agent-intro.css">
 <link rel="stylesheet" href="agent-eval.css">
 <link rel="stylesheet" href="agent-trace.css">
+<link rel="stylesheet" href="agent-route.css">
+<link rel="stylesheet" href="agent-queue.css">
 <link rel="stylesheet" href="agent-memory.css">
 <link rel="stylesheet" href="agent-mcp.css">
 <link rel="stylesheet" href="agent-skills.css">
@@ -40,7 +42,7 @@
 <div class="book-chapter-nav"><nav aria-label="Agent 工程章节">
   <span class="book-nav-label">基础认知</span><a href="#agent-intro"><b>01</b>Agent 是什么</a><a href="#tool-contract"><b>02</b>工具契约</a><a href="#memory"><b>03</b>上下文与记忆</a>
   <a href="#decisions"><b>04</b>决策范式</a><span class="book-nav-label">工程能力</span><a href="#harness"><b>05</b>Harness</a><a href="#security"><b>06</b>安全与沙盒</a><a href="#durable"><b>07</b>持久执行与流式</a><a href="#mcp"><b>08</b>MCP</a><a href="#skills"><b>09</b>Skills</a>
-  <span class="book-nav-label">协作与交付</span><a href="#multi-agent"><b>10</b>多 Agent</a><a href="#capstone"><b>11</b>评测与诊断</a><a href="#project-lab"><b>12</b>组合实战</a>
+  <span class="book-nav-label">协作与交付</span><a href="#multi-agent"><b>10</b>多 Agent</a><a href="#resources"><b>11</b>资源与容量</a><a href="#capstone"><b>12</b>评测与诊断</a><a href="#project-lab"><b>13</b>组合实战</a>
 </nav></div>
 <main id="agent-book">
   <section class="book-home" id="book-hero">
@@ -50,7 +52,7 @@
         <h1>看得见的<br><em>Agent 工程</em></h1>
         <p class="home-lead">模型会生成文字。如果它还要查资料、调工具、修改状态，并从失败中恢复，周围需要一套什么系统？从一个真实可执行的教学任务，把每个机制拆开看，再装回去。</p>
         <div class="home-actions"><a href="#agent-intro">从第一章开始 →</a><a href="#lab">体验三种决策方式</a></div>
-        <p class="home-meta">十二个递进章节 · 单机制实验与组合实战 · 浏览器内离线模拟，无需 API</p>
+        <p class="home-meta">十三个递进章节 · 单机制实验与组合实战 · 浏览器内离线模拟，无需 API</p>
       </div>
       <div class="book-architecture" aria-label="Agent 工程架构与各章节链接">
         <div class="arch-label"><span>一个 Agent 的系统剖面</span><span>点任一层深入</span></div>
@@ -82,8 +84,9 @@
     </div>
     <div class="book-advanced-route" aria-label="协作、验收与组合">
       <a href="#multi-agent"><small>10 / 分工</small><b>多个 Agent 如何协作</b><span>任务交接与合流 →</span></a>
-      <a href="#capstone"><small>11 / 评测</small><b>怎么证明改动有效</b><span>真实门禁与轨迹诊断 →</span></a>
-      <a href="#project-lab"><small>12 / 组装</small><b>把能力连成一个项目</b><span>从任务到可核验交付 →</span></a>
+      <a href="#resources"><small>11 / 资源</small><b>质量、费用与等待</b><span>模型路由与背压 →</span></a>
+      <a href="#capstone"><small>12 / 评测</small><b>怎么证明改动有效</b><span>真实门禁与轨迹诊断 →</span></a>
+      <a href="#project-lab"><small>13 / 组装</small><b>把能力连成一个项目</b><span>从任务到可核验交付 →</span></a>
     </div>
   </section>
 
@@ -98,7 +101,7 @@
 <div class="ai-packets"><div><b>工具请求</b><p id="ai-request">—</p></div><div><b>工具回执</b><p id="ai-receipt">—</p></div></div>
 <div class="ai-context"><b>模型此刻真正可见的上下文</b><p id="ai-context"></p></div><div class="lab-result ai-answer" aria-live="polite"><b>最后回答</b><p id="ai-answer"></p></div></div>
 <div class="book-note"><b>先预测，再点击</b> 当工具已经执行，但还没把回执交给模型时，模型知道结果吗？对比上下文框的内容，你会发现「执行成功」与「模型收到信息」是两个阶段。换回没有工具的普通问答，模型应诚实说不知道。</div>
-<div class="book-technical"><h3>全卷的心智地图</h3><p>任务进来 → 模型根据上下文提出动作 → 运行框架校验并执行 → 新观察进入上下文 → 模型继续判断或结束。Agent 的灵活性来自下一轮可以根据观察改变行动；它不意味着所有任务都必须开放循环。固定流程也可以使用模型，而可靠执行需要明确的运行规则。</p><p><strong>接下来：</strong> 工具契约让动作可执行，上下文与记忆决定模型可见什么，决策策略选择下一步，Harness 约束实际运行，安全边界限制实际权限，持久执行保证可恢复，MCP 和 Skills 扩展能力，多个 Agent 则进一步分工；最后用评测和端到端实验检验它们。</p></div>
+<div class="book-technical"><h3>全卷的心智地图</h3><p>任务进来 → 模型根据上下文提出动作 → 运行框架校验并执行 → 新观察进入上下文 → 模型继续判断或结束。Agent 的灵活性来自下一轮可以根据观察改变行动；它不意味着所有任务都必须开放循环。固定流程也可以使用模型，而可靠执行需要明确的运行规则。</p><p><strong>接下来：</strong> 工具契约让动作可执行，上下文与记忆决定模型可见什么，决策策略选择下一步，Harness 约束实际运行，安全边界限制实际权限，持久执行保证可恢复，MCP 和 Skills 扩展能力，多个 Agent 进一步分工，资源课处理模型选择与任务容量；最后用评测和端到端实验检验它们。</p></div>
 </section>
 
 <section id="tool-contract" class="book-chapter">
@@ -688,11 +691,55 @@ persist(action_id, receipt)</pre><p>真实系统还需把幂等状态和副作�
   <div class="book-note"><b>先预测，再验证</b> 在正常分派时记录串行和并行最终时间；接着让 CI Worker 超时，观察系统为何必须等待重派。最后尝试同键冲突：最后返回值不一定正确，把冲突保留下来，经来源校验才能仲裁。</div>
   <div class="book-technical"><h3>多 Agent 不是多几个模型就结束</h3><p>规划层确定任务依赖图，Worker 在有限的上下文里执行，合流层需要显式的 State 更新约定。独立任务可并行，依赖任务需要排序。同一个状态键发生争议时，应设计可解释的 reducer、来源优先级或人工复核，而不是依赖最后写入。Worker 超时时没有成功证据，重派读任务和安全地重试写任务还需不同约束。</p><p class="ma-formula">串行示例 = 规划 + 规则 + CI + 审核；并行示例 = 规划 + max(规则, CI) + 审核</p><p>这是本实验两个互不依赖的读任务所用公式；真实运行还受调度、模型限流、网络、合流与重试开销影响。审核者不天然可信，关键事实仍要引用可查证的来源。本章采用 Supervisor/Worker：协调者分派子任务并收回证据，仍持有全局控制权。真正的 handoff 则转移对话或下一步控制权给另一个 Agent，不是每次子任务调用都属于 handoff。</p></div>
   <div class="two-col"><div><h4>适合拆成多 Agent</h4><p>互相独立的研究、审阅、证据收集或不同工具/权限的执行子任务。分工有清楚的输入输出、能够核验交付物。</p></div><div><h4>一个 Agent 仍然更好</h4><p>短任务、依赖紧密的连续动作、共享上下文占比很高的任务。过度拆分会增加通讯、协调和上下文压缩成本。</p></div></div>
-  <p class="book-transition">单 Agent 或多 Agent 都可能出错。如何证明改动带来实际提升？</p>
+  <p class="book-transition">分工还受模型费用、处理速度与队列容量约束。怎样在完成质量和资源成本之间取舍？</p>
+</section>
+
+<section id="resources" class="book-chapter">
+  <header class="chapter-header"><span class="chapter-kicker">11 / ROUTING, BUDGET &amp; CAPACITY</span><h2>质量、费用、等待，怎样同时控制？</h2><p class="book-intro">并非每个任务都需要同档模型，也不是所有任务都能马上执行。先<a href="#route-lab">调模型路由</a>，再看同一批任务如何<a href="#queue-lab">排队与准入</a>。</p></header>
+  <!-- route.fragment:start -->
+<div class="book-lab" id="route-lab">
+ <header class="book-lab-header"><p class="chapter-kicker">实验 · 模型路由与预算</p><h3>不是每个任务都要用最贵的模型</h3><p>12 个固定合成任务。轻量档成本低，高能力档能力强；拖动阈值、逐任务预算和验证失败回退，观察完成率与费用的取舍。</p></header>
+ <div class="route-controls">
+  <label>轻量档难度上限 <strong id="route-threshold-value"></strong><input type="range" id="route-threshold" min="0" max="100" value="62"></label>
+  <label>每任务费用上限 <strong id="route-budget-value"></strong><input type="range" id="route-budget" min="0" max="100" value="64"></label>
+  <label><input type="checkbox" id="route-fallback" checked> 失败后升级一次</label><button class="lab-button" type="button" id="route-reset">恢复默认</button>
+ </div>
+ <div class="route-stats" aria-live="polite"><div><small>全批路由通过</small><strong id="route-verified"></strong></div><div><small>全批模拟费用</small><strong id="route-cost"></strong></div><div><small>预算阻断</small><strong id="route-blocked"></strong></div><div><small>全批尝试次数</small><strong id="route-attempt-count"></strong></div></div>
+ <div class="route-charts">
+  <figure><figcaption>验证完成率 <small>随难度阈值变化</small></figcaption><svg id="route-quality-chart" viewBox="0 0 320 145" role="img" aria-label="固定当前预算和回退机制，不同路由阈值下实际计算的验证完成率"></svg></figure>
+  <figure><figcaption>全部任务的费用 <small>随难度阈值变化</small></figcaption><svg id="route-cost-chart" viewBox="0 0 320 145" role="img" aria-label="固定当前预算和回退机制，不同路由阈值下实际计算的合成总费用"></svg></figure>
+ </div>
+ <p class="book-note">横轴是轻量档路由阈值。每个点重算同批12个合成任务；费用是假设全批执行，尚未经过排队准入。竖线标记当前值。</p>
+ <div class="route-tasks" id="route-tasks" role="group" aria-label="查看任务的实际尝试"></div>
+ <div class="lab-result route-detail" aria-live="polite"><b id="route-detail-title"></b><strong id="route-detail-status"></strong><ol id="route-attempts"></ol></div>
+ <details class="book-technical"><summary>合成模型与费用规则</summary><p>轻量档：每输入单位 1 费用和 1 tick，难度 ≤45 时验证通过；高能力档：每单位 4 费用和 2 tick，难度 ≤86 时验证通过。难度范围 0–100；输入长度是合成单位，不是实测 token。验证器直接读取这个固定能力规则，仅用来演示路由决策。失败尝试也计费；每次尝试开始前检查剩余预算。</p></details>
+ <p class="book-note">真实系统还要考虑验证器误判、缓存、实际 token 计价与服务延迟，以及并发和模型可用性。此处不调用任何模型，下一实验的队列使用这里实际产生的任务时长与尝试，不再生成第二套数据。</p>
+</div>
+  <!-- route.fragment:end -->
+  <!-- queue.fragment:start -->
+<div id="queue-lab" class="book-lab">
+<header class="book-lab-header"><h3>排队实验：模型快，不代表服务不会堵</h3><p>同一批路由任务进入服务端。调并发、到达间隔、队列容量和等待期限，观察真实完成、拒绝与实际计费。</p></header>
+<p id="queue-message" class="queue-message" aria-live="polite">等待路由任务。</p>
+<div class="queue-layout"><div class="queue-controls">
+<label for="queue-workers">执行槽位 <output id="queue-workers-value">2</output><input type="range" id="queue-workers" min="1" max="8" value="2"></label>
+<label for="queue-arrivalInterval">到达间隔（tick） <output id="queue-arrivalInterval-value">2</output><input type="range" id="queue-arrivalInterval" min="1" max="10" value="2"></label>
+<label for="queue-maxQueue">最多等待任务 <output id="queue-maxQueue-value">4</output><input type="range" id="queue-maxQueue" min="0" max="12" value="4"></label>
+<label for="queue-waitLimit">最长等待（tick） <output id="queue-waitLimit-value">8</output><input type="range" id="queue-waitLimit" min="0" max="20" value="8"></label><button type="button" class="lab-button" id="queue-reset">复位队列变量</button>
+</div><div><div class="queue-totals"><div><span>质量通过</span><strong id="queue-passed">—</strong></div><div><span>拒绝／过期</span><strong id="queue-rejected">—</strong></div><div><span>已计成本</span><strong id="queue-cost">—</strong><small>credits</small></div></div>
+<svg id="queue-curve" viewBox="0 0 560 185" role="img" aria-label="队列随时间变化"></svg>
+<div class="queue-legend"><span>┄ 排队数</span><span>━ 执行中</span><span>┄ 队列容量上限</span></div></div></div>
+<div class="queue-secondary"><span>完成数 <b id="queue-completion"></b></span><span>P95 等待 <b id="queue-p95"></b> tick</span><span>吞吐 <b id="queue-throughput"></b> 完成/tick</span></div>
+<p id="queue-explain" class="lab-result"></p>
+<p class="book-note"><strong>小挑战：</strong>先将到达间隔调为 1；增加队列容量能减少立即拒绝，但等待可能变长，甚至过期。试着只增加执行槽位，再比较通过数与成本。此图是合成离散时间，不是供应商性能实测。</p>
+<details class="book-technical"><summary>查看各任务真实去向（含未执行任务）</summary><ul id="queue-rows"></ul><p>FIFO：先完成、处理过期等待，再接收本 tick 新任务。等待刚好达到上限时仍可启动；超出才过期。预算预阻断、拒绝和过期没有启动，不计任务成本；开始执行的任务按路由计划成本计费。P95 只统计真正开始执行的任务，用最近秩法。</p></details>
+</div>
+  <!-- queue.fragment:end -->
+  <div class="book-technical"><h3>不要把一个指标当成全部</h3><p>路由策略管理能力、成本和验证，队列管理需求与处理容量。高并发不一定提升正确性；提高队列容量可能减少即时拒绝，却增加等待；拒绝或等待超时且未开始的任务不应计作已经消耗模型服务。生产系统还要用真实任务分布、延迟和预算校准策略。本章所有能力、费用与时长均为明确的合成假设，不是任何模型厂商或线上系统的实测结果。</p></div>
+  <p class="book-transition">质量和资源需要共同验证。下一章通过门禁和真实运行轨迹，诊断改动是否达到了预期。</p>
 </section>
 
 <section id="capstone" class="book-chapter">
-    <header class="chapter-header"><span class="chapter-kicker">11 / EVALUATION</span><h2>为什么测试全绿，系统还会出事故？</h2><p class="book-intro">除了最后一句答得好不好，还要验证工具参数、权限、恢复行为和实际副作用。只测正常路径可能全绿，却漏掉故障后的重复写入。用实际引擎跑故障门禁，再打开本次运行轨迹：是哪个环节出了问题？</p></header>
+    <header class="chapter-header"><span class="chapter-kicker">12 / EVALUATION</span><h2>为什么测试全绿，系统还会出事故？</h2><p class="book-intro">除了最后一句答得好不好，还要验证工具参数、权限、恢复行为和实际副作用。只测正常路径可能全绿，却漏掉故障后的重复写入。用实际引擎跑故障门禁，再打开本次运行轨迹：是哪个环节出了问题？</p></header>
     <div class="book-lab eval-lab">
       <header class="book-lab-header"><h3>实验：同一个候选，只跑正常路径够不够？</h3><p>先关闭幂等保护、运行正常用例；再切换完整故障门禁。组合项目与持久执行引擎真正执行测试，未选用例不算通过。</p></header>
       <div class="eval-toolbar">
@@ -717,7 +764,7 @@ persist(action_id, receipt)</pre><p>真实系统还需把幂等状态和副作�
 </div></div>
   <!-- trace.fragment:end -->
     <div class="book-lab">
-      <header class="book-lab-header"><h3>八道实际场景题：你会修哪一层？</h3><p>每个场景对应前面实际做过的交互和约束。选择要修的机制，立即查看因果解释。</p></header>
+      <header class="book-lab-header"><h3>九道实际场景题：你会修哪一层？</h3><p>每个场景对应前面实际做过的交互和约束。选择要修的机制，立即查看因果解释。</p></header>
       <p id="recap-prompt" class="book-intro"></p>
       <div class="recap-choices" id="recap-choices" aria-label="选择负责该问题的机制">
         <button type="button" data-layer="contract" aria-pressed="false">工具契约</button>
@@ -725,12 +772,13 @@ persist(action_id, receipt)</pre><p>真实系统还需把幂等状态和副作�
         <button type="button" data-layer="harness" aria-pressed="false">Harness</button>
         <button type="button" data-layer="security" aria-pressed="false">安全边界</button>
         <button type="button" data-layer="durable" aria-pressed="false">持久与流式</button>
+        <button type="button" data-layer="resources" aria-pressed="false">资源与容量</button>
         <button type="button" data-layer="memory" aria-pressed="false">Memory</button>
         <button type="button" data-layer="mcp" aria-pressed="false">MCP</button>
         <button type="button" data-layer="skills" aria-pressed="false">Skills</button>
       </div>
       <p id="recap-feedback" class="lab-result" aria-live="polite">选一个最直接负责这项机制的层。</p>
-      <div class="lab-controls"><button class="lab-button is-primary" id="recap-next" type="button">下一道场景 →</button><span class="recap-progress" id="recap-progress">已答对 0 / 8 个场景</span></div>
+      <div class="lab-controls"><button class="lab-button is-primary" id="recap-next" type="button">下一道场景 →</button><span class="recap-progress" id="recap-progress">已答对 0 / 9 个场景</span></div>
     </div>
     <div class="book-note"><b>一件事怎么从头走完</b> 让 Skill 提供适用的步骤，把规则与当前问题装进上下文，通过 MCP 或直接函数连接发现工具；决策策略提出请求，Harness 校验权限并执行，工具回执携带调用 ID 进入状态；只有核对真实结果后才判断完成。并不是所有系统都要有 MCP、长期记忆或多智能体。</div>
     <div class="two-col"><div><h4>继续实战</h4><p><a href="#project-lab">下一章：组合实战</a>，亲手复现门禁里的正常与异常路径。<a href="agent-workbench.html#lab">深入工作台</a>保留完整执行证据。</p></div><div><h4>回到模型与工程</h4><p><a href="index.html#ch10">模型册：链与图</a> · <a href="basics.html">工程基础</a> · <a href="math.html">数学基础</a>。本卷所有实验都是确定性本地教学实现，不接入真实模型、生产环境、MCP 网络或系统命令。</p></div></div>
@@ -739,7 +787,7 @@ persist(action_id, receipt)</pre><p>真实系统还需把幂等状态和副作�
 
 <section id="project-lab" class="book-chapter">
   <header class="chapter-header">
-    <p class="chapter-kicker">12 / 组合实战</p>
+    <p class="chapter-kicker">13 / 组合实战</p>
     <h2>从一句需求到可验收的交付</h2>
     <p class="book-intro">核对 v1 的规则和 CI，保存经批准的清单。用 Skill、Memory、MCP、Harness 完成任务，并验证权限与审批。</p>
   </header>
@@ -798,6 +846,8 @@ persist(action_id, receipt)</pre><p>真实系统还需把幂等状态和副作�
 <script src="agent-stream.js"></script>
 <script src="agent-project.js"></script>
 <script src="agent-intro.js"></script>
+<script src="agent-route.js"></script>
+<script src="agent-queue.js"></script>
 <script src="agent-eval.js"></script>
 <script src="agent-trace-model.js"></script>
 <script src="agent-trace.js"></script>

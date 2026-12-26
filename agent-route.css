@@ -1,0 +1,32 @@
+#route-lab .route-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem 1rem;margin:.8rem 0;align-items:center}
+#route-lab .route-controls label{font-size:.85rem;color:var(--muted)}
+#route-lab .route-controls strong{font-family:var(--mono);color:var(--pine)}
+#route-lab input[type=range]{width:100%;display:block;accent-color:var(--pine)}
+#route-lab input[type=checkbox]{accent-color:var(--pine)}
+#route-lab .route-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.55rem;margin:.7rem 0}
+#route-lab .route-stats>div{display:grid;gap:.15rem;background:var(--paper);border:1px solid var(--line);border-radius:.6rem;padding:.55rem}
+#route-lab .route-stats small{font-size:.72rem;color:var(--muted)}
+#route-lab .route-stats strong{font:650 1.25rem var(--mono);color:var(--pine)}
+#route-lab .route-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
+#route-lab figure{margin:0;min-width:0;padding:.6rem;background:var(--paper);border:1px solid var(--line);border-radius:.7rem}
+#route-lab figcaption{display:flex;align-items:baseline;justify-content:space-between;gap:.3rem;flex-wrap:wrap;font-weight:650;font-size:.85rem}
+#route-lab figcaption small{color:var(--muted);font-weight:400;font-size:.72rem}
+#route-lab svg{width:100%;height:auto;display:block}
+#route-lab .route-grid{stroke:var(--line);stroke-width:1}
+#route-lab .route-tick{font:9px var(--mono);fill:var(--muted)}
+#route-lab .route-line{stroke:var(--pine);stroke-width:2.5;stroke-linejoin:round}
+#route-lab .route-cursor{stroke:var(--muted);stroke-dasharray:4 3}
+#route-lab .route-dot{fill:var(--pine);stroke:var(--paper);stroke-width:1.5}
+#route-lab .route-tasks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.45rem;margin:.7rem 0}
+#route-lab .route-task{display:grid;gap:.2rem;text-align:left;min-width:0;white-space:normal}
+#route-lab .route-task strong{font:650 .85rem var(--mono)}
+#route-lab .route-task small{font-size:.72rem;color:var(--muted)}
+#route-lab .route-task[data-state=failed] small,#route-lab .route-task[data-state=budget_blocked] small{color:var(--fault)}
+#route-lab .route-task[data-state=verified] small{color:var(--pine)}
+#route-lab .route-task[aria-pressed=true]{outline:1px solid var(--pine);background:var(--pine-pale)}
+#route-lab .route-detail{display:grid;gap:.35rem}
+#route-lab .route-detail ol{margin:.25rem 0;padding-left:1.35rem}
+#route-lab :focus-visible{outline:2px solid var(--pine);outline-offset:2px}
+@media(max-width:560px){#route-lab .route-controls{gap:.45rem .6rem}#route-lab .route-stats{gap:.35rem;grid-template-columns:repeat(2,minmax(0,1fr))}#route-lab .route-charts{grid-template-columns:1fr}#route-lab .route-tasks{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+@media(max-width:560px){#route-lab .route-tick{font-size:11px}#route-lab .route-stats>div{padding:.45rem}}

@@ -329,3 +329,6 @@ body{font-size:16px;line-height:1.75;}
  #agent-book #capstone .eval-case small{font-size:11px;}
 }
 @media(prefers-reduced-motion:reduce){.bookbar::after{transition:none;}}
+
+#agent-book .book-advanced-route{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:650px){#agent-book .book-advanced-route{grid-template-columns:1fr}}

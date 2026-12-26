@@ -71,9 +71,10 @@
     {id:'external-ci',prompt:'不同服务提供查询 CI、检索文档等工具，需要标准连接和发现。哪一层帮助接入？',answer:'mcp',explain:'MCP 定义 Host/Client/Server 间的协议与工具发现/调用，不自动授予业务权限。'},
     {id:'sandbox-denied',prompt:'人工批准了草案保存，但执行环境只能读取，谁应当阻止写入？',answer:'security',explain:'沙盒硬权限是执行边界；批准只覆盖具体业务动作，不能赋予运行环境未开放的写权限。'},
     {id:'cancel-stream',prompt:'浏览器断线后重连，服务端可能已经提交草案。应重新执行写操作吗？',answer:'durable',explain:'用持久事件序号续接客户端状态，核对真实业务账本；事件重放不是再次执行工具，断线或取消也不等于回滚。'},
+    {id:'queue-pressure',prompt:'任务持续到达的速度超过 Worker 处理速度，应该盲目延长队列来避免所有拒绝吗？',answer:'resources',explain:'容量与路由是资源决策。有限队列、准入和等待超时保护系统；扩大队列可能增加等待，不能凭空增加服务能力或模型正确性。'},
     {id:'release-practice',prompt:'不同 Agent 都要复用发版清单步骤、检查表和示例。哪一层更适合沉淀？',answer:'skills',explain:'Skill 将可复用的指令/资源/脚本线索按需加载，不等于一种工具或自动执行权。'},
   ];
-  const layerNames={contract:'工具契约',decision:'决策范式',harness:'Harness',security:'安全边界',durable:'持久与流式',memory:'Memory',mcp:'MCP',skills:'Skills'};
+  const layerNames={contract:'工具契约',decision:'决策范式',harness:'Harness',security:'安全边界',durable:'持久与流式',resources:'资源与容量',memory:'Memory',mcp:'MCP',skills:'Skills'};
   function checkRecap(caseId,layer){
     const item=RECAP.find(x=>x.id===caseId);
     if(!item||!Object.hasOwn(layerNames,layer))throw Error('Unknown recap choice');

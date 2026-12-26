@@ -41,9 +41,17 @@ GitHub Pages 根目录是模型页 [`index.html`](index.html)。顶栏已按工�
 | 互动版 | [basics.html](basics.html) | [math.html](math.html) | [index.html](index.html) |
 | 水墨本 | [ink-basics.html](ink-basics.html) | [ink-math.html](ink-math.html) | [ink.html](ink.html) |
 
-## Agent 工程 · Harness
+## Agent 工程 · 从基础到交付
 
-[进入完整 Agent 工程第四册](https://tsumon.github.io/agent.html)：十二个递进章节：Agent 是什么、工具契约、Context/State/Memory、三种决策范式、Harness、安全与沙盒、持久执行与流式、MCP、Skills、多 Agent 协作、评测与诊断、组合实战。每一机制都有基于本地真实状态的交互：编辑工具参数、同任务三策略、预算旋钮和回执故障、上下文装包、协议消息、技能渐进加载与工具授权、并行任务交接与合流、实际故障门禁以及贯穿各层的发布清单项目。新增可实时调整的余弦检索与上下文预算、重试概率及幂等副作用曲线、并行调度临界点实验，以及虚拟沙盒权限矩阵、任务目标与审批绑定、可信指令与外部数据边界、检查点恢复与客户端流式重连，并可从实际评测运行回看跨引擎调用跨度、故障位置和业务效果；原始代码和协议记录按需展开。所有教学实验均为本地确定性或固定种子模拟，无需任何模型或外部服务。完整日志和参数可在[深入工作台](agent-workbench.html#lab)中查看。
+[进入完整 Agent 工程第四册](https://tsumon.github.io/agent.html)，十三个递进章节：
+
+- **基础认知**：Agent 是什么、工具契约、上下文与记忆、ReAct / Plan-and-Execute / Workflow。
+- **工程能力**：Harness、安全与沙盒、持久执行与流式、MCP、Skills。
+- **协作与交付**：多 Agent、模型路由与资源容量、评测与轨迹诊断、组合实战。
+
+通过可操作实验观察实际状态：编辑调用参数、调整检索与上下文预算、拖动重试概率和并行调度成本、选择权限与故障时刻、从检查点恢复并重连事件流、用同一批合成任务对比路由和有限队列。真实评测门禁可以打开本次运行的跨引擎 Trace；组合实战要求证据、审批、实际写入和读回一致才算交付。
+
+所有实验均为本地确定性或固定种子模拟，不调用模型 API、不连接真实外部服务，不代表生产模型性能或真实厂商价格。完整代码、消息与事件记录按需展开；也可进入[深入工作台](agent-workbench.html#lab)查看 Harness 执行细节。
 
 运行框架与 UI 分离，确定性测试无需依赖或 API Key：
 

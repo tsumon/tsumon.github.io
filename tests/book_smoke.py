@@ -14,7 +14,7 @@ def start(browser,base,mobile=False):
         else:outside.append(req.request.url);req.abort()
     page.route('**/*',route)
     page.goto(base+'/agent.html')
-    expect(page.locator('.book-chapter')).to_have_count(12)
+    expect(page.locator('.book-chapter')).to_have_count(13)
     # All raw code/JSON/logs are opt-in on the default reading path.
     assert page.locator('#agent-book pre').evaluate_all('(els)=>els.every(e=>Boolean(e.closest("details:not([open])")))')
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
@@ -410,10 +410,10 @@ def recap(page):
     page.locator('[data-layer="memory"]').click()
     expect(page.locator('#recap-feedback')).to_contain_text('更准确的是 工具契约')
     page.locator('[data-layer="contract"]').click()
-    expect(page.locator('#recap-progress')).to_contain_text('1 / 8')
+    expect(page.locator('#recap-progress')).to_contain_text('1 / 9')
     click(page,'recap-next')
     page.locator('[data-layer="decision"]').click()
-    expect(page.locator('#recap-progress')).to_contain_text('2 / 8')
+    expect(page.locator('#recap-progress')).to_contain_text('2 / 9')
 
 def multi_agent(page):
     chapter(page,'multi-agent')
@@ -489,6 +489,55 @@ def schedule_lab(page):
     assert page.locator('#sched-curve polyline').get_attribute('points')!=old
     click(page,'sched-reset')
     expect(page.locator('#sched-parallel-total')).to_have_text('7')
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+
+def resource_lab(page):
+    chapter(page,'resources')
+    expect(page.locator('#route-verified')).to_have_text('11/12')
+    expect(page.locator('#route-cost')).to_have_text('390')
+    expect(page.locator('#route-attempt-count')).to_have_text('15')
+    expect(page.locator('#queue-passed')).to_have_text('7')
+    expect(page.locator('#queue-cost')).to_have_text('106')
+    expect(page.locator('#queue-rejected')).to_have_text('5')
+    old_route=page.locator('#route-quality-chart').inner_html();old_queue=page.locator('#queue-curve').inner_html()
+    page.locator('#route-budget').press('Home')
+    expect(page.locator('#route-verified')).to_have_text('0/12')
+    expect(page.locator('#route-cost')).to_have_text('0')
+    expect(page.locator('#route-blocked')).to_have_text('12')
+    expect(page.locator('#queue-cost')).to_have_text('0')
+    expect(page.locator('#queue-explain')).to_contain_text('预算预阻断 12')
+    expect(page.locator('#queue-message')).to_contain_text('预算预阻断 12 个')
+    assert page.locator('#route-quality-chart').inner_html()!=old_route
+    assert page.locator('#queue-curve').inner_html()!=old_queue
+    click(page,'route-reset')
+    expect(page.locator('#queue-cost')).to_have_text('106')
+    page.locator('#route-threshold').press('End');page.locator('#route-budget').press('End');page.locator('#route-fallback').uncheck()
+    expect(page.locator('#route-verified')).to_have_text('5/12')
+    expect(page.locator('#route-cost')).to_have_text('118')
+    expect(page.locator('#queue-passed')).to_have_text('5')
+    # Queue controls consume the captured route batch, never invoke routing again.
+    page.evaluate("()=>{window.__originalRoute=window.AgentRoute.simulate;window.AgentRoute.simulate=()=>{throw Error('unexpected reroute')};return true;}")
+    for id in ('queue-workers','queue-arrivalInterval','queue-maxQueue','queue-waitLimit'):page.locator('#'+id).press('End')
+    expect(page.locator('#queue-completion')).to_have_text('12')
+    expect(page.locator('#queue-passed')).to_have_text('5')
+    expect(page.locator('#queue-rejected')).to_have_text('0')
+    expect(page.locator('#queue-cost')).to_have_text('118')
+    page.evaluate("()=>{window.AgentRoute.simulate=window.__originalRoute;return true;}")
+    page.locator('#route-threshold').press('Home')
+    expect(page.locator('#route-verified')).to_have_text('11/12')
+    expect(page.locator('#route-cost')).to_have_text('472')
+    expect(page.locator('#queue-cost')).to_have_text('472')
+    page.locator('#route-threshold').press('End');page.locator('#route-fallback').check()
+    page.locator('#route-budget').evaluate('(e)=>{e.value=6;e.dispatchEvent(new Event("input",{bubbles:true}));}')
+    expect(page.locator('#route-verified')).to_have_text('2/12')
+    expect(page.locator('#route-cost')).to_have_text('16')
+    expect(page.locator('#queue-cost')).to_have_text('16')
+    expect(page.locator('#queue-explain')).to_contain_text('执行中预算不足 1')
+    expect(page.locator('#queue-explain')).to_contain_text('预算预阻断 9')
+    expect(page.locator('#route-detail-status')).to_contain_text('预算阻断')
+    click(page,'route-reset');click(page,'queue-reset')
+    expect(page.locator('#queue-passed')).to_have_text('7')
+    expect(page.locator('#queue-cost')).to_have_text('106')
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
 
 def project_lab(page):
@@ -590,10 +639,10 @@ def advanced_navigation(page):
     earlier=(page.locator('#probe-arg').input_value(),
              page.locator('#mem-session-label').inner_text(),
              page.locator('#recap-progress').inner_text())
-    order=['agent-intro','tool-contract','memory','decisions','harness','security','durable','mcp','skills','multi-agent','capstone','project-lab']
+    order=['agent-intro','tool-contract','memory','decisions','harness','security','durable','mcp','skills','multi-agent','resources','capstone','project-lab']
     assert page.locator('.book-chapter').evaluate_all('(els)=>els.map(e=>e.id)')==order
     assert page.locator('.book-chapter-nav a').evaluate_all('(els)=>els.map(e=>e.hash.slice(1))')==order
-    for id in ('project-lab','agent-intro','memory','decisions','security','durable','multi-agent','capstone','project-lab'):
+    for id in ('project-lab','agent-intro','memory','decisions','security','durable','multi-agent','resources','capstone','project-lab'):
         chapter(page,id)
         expect(page.locator('.book-chapter-nav [aria-current="location"]')).to_have_count(1)
         assert page.locator('#'+id).count()==1
@@ -613,7 +662,7 @@ def main():
                 page.locator('#themeBtn').click()
                 expect(page.locator('html')).to_have_attribute('data-theme','dark')
                 context.set_offline(True)
-            for verify in (intro,tool_contract,memory,retrieval,harness,retry_lab,sandbox_lab,trust_lab,durable_lab,stream_lab,mcp,skills,multi_agent,schedule_lab,evaluation,trace_diagnosis,recap,project_lab,advanced_navigation):
+            for verify in (intro,tool_contract,memory,retrieval,harness,retry_lab,sandbox_lab,trust_lab,durable_lab,stream_lab,mcp,skills,multi_agent,schedule_lab,resource_lab,evaluation,trace_diagnosis,recap,project_lab,advanced_navigation):
                 verify(page)
                 print('PASS',verify.__name__,'mobile' if mobile else 'desktop',flush=True)
             assert not errors and not outside,(errors,outside)
