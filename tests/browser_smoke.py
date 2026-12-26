@@ -57,7 +57,7 @@ def begin(context, base):
             external.append(request.request.url)
             request.abort()
     page.route('**/*', route)
-    page.goto(base + '/agent.html#lab')
+    page.goto(base + '/agent-workbench.html#lab')
     expect(page.locator('#labStep')).to_be_enabled()
     return page, page_errors, external
 
@@ -211,8 +211,12 @@ def check_mobile(browser, base):
             page.locator('#graphReset').click()
             expect(page.locator('#graphState')).to_contain_text('"attempts": 0')
         new_link.click()
-        expect(page.locator('#labReset')).to_be_enabled()
+        expect(page.locator('#lessonStep')).to_be_enabled()
         assert page.url.endswith('/agent.html')
+        page.locator('#deepDive > summary').click()
+        page.locator('.deep-link').click()
+        expect(page.locator('#labReset')).to_be_enabled()
+        assert '/agent-workbench.html' in page.url
     close_check(context, errors, external)
 
 def check_visual_workbench(browser, base):
@@ -337,7 +341,7 @@ def check_direct_file(browser):
     page = context.new_page()
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
-    page.goto((ROOT / 'agent.html').as_uri())
+    page.goto((ROOT / 'agent-workbench.html').as_uri())
     expect(page.locator('#labStep')).to_be_enabled()
     until(page, {'approval'})
     page.locator('#approve').click()
@@ -346,6 +350,185 @@ def check_direct_file(browser):
     assert not errors, errors
     context.close()
 
+def check_guided_desktop(browser, base):
+    context = browser.new_context(viewport={'width': 1440, 'height': 900}, reduced_motion='reduce')
+    page = context.new_page()
+    errors = []
+    external = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    def route(req):
+        if req.request.url.startswith(base + '/'):
+            req.continue_()
+        else:
+            external.append(req.request.url); req.abort()
+    page.route('**/*', route)
+    page.goto(base + '/agent.html?lesson=loop#lab')
+    expect(page.locator('#lessonStep')).to_be_enabled()
+    expect(page.locator('#lessonDeny')).to_be_hidden()
+    expect(page.locator('#deepMessages')).to_be_hidden()
+    expect(page.locator('#diagram .diagram-node')).to_have_count(3)
+    start = page.locator('#lessonStep').bounding_box()
+    assert start['y'] + start['height'] <= 900
+    page.locator('#lessonStep').focus()
+    page.keyboard.press('Enter')
+    expect(page.locator('#diagram')).to_have_attribute('data-edge','request')
+    expect(page.locator('#toolState')).to_have_text('还未执行')
+    page.locator('#lessonStep').click()
+    expect(page.locator('#diagram')).to_have_attribute('data-edge','execute')
+    expect(page.locator('#toolState')).to_have_text('找到 2 条')
+    expect(page.locator('#modelState')).to_have_text('尚未收到结果')
+    page.reload()
+    expect(page.locator('#modelState')).to_have_text('尚未收到结果')
+    page.locator('#lessonStep').click()
+    expect(page.locator('#diagram')).to_have_attribute('data-edge','return')
+    expect(page.locator('#modelState')).to_have_text('收到 2 条')
+    page.locator('#lessonStep').click()
+    expect(page.locator('#answerPreview')).to_contain_text('[D1]')
+    expect(page.locator('#answerPreview')).to_contain_text('[D2]')
+    page.locator('#lessonStep').click()
+    page.locator('#lessonStep').click()
+    expect(page.locator('#approvalNode')).to_be_visible()
+    page.locator('#lessonDeny').click()
+    expect(page.locator('#beatTitle')).to_contain_text('没有写入')
+    page.locator('#lessonStep').click()
+    expect(page.locator('#beatTitle')).to_contain_text('未完成')
+    page.locator('#lessonStep').click()
+    for _ in range(4):
+        page.locator('#lessonStep').click()
+    expect(page.locator('#beatTitle')).to_contain_text('才算完成')
+    page.locator('#lessonStep').click() # retry scene
+    page.locator('#lessonStep').click()
+    page.locator('#lessonStep').click()
+    expect(page.locator('#beatTitle')).to_contain_text('回执丢了')
+    expect(page.locator('#artifactRow')).to_contain_text('1 份')
+    expect(page.locator('#diagram')).to_have_attribute('data-error','true')
+    page.locator('#lessonStep').click()
+    expect(page.locator('#lessonDeny')).to_be_visible()
+    page.locator('#lessonStep').click()
+    expect(page.locator('#artifactRow')).to_contain_text('2 份')
+    page.locator('#lessonStep').click()
+    expect(page.locator('#beatTitle')).to_contain_text('重复交付')
+    page.locator('#lessonStep').click()
+    for _ in range(5):
+        page.locator('#lessonStep').click()
+    expect(page.locator('#answerPreview')).to_contain_text('无幂等 2 份，有幂等 1 份')
+    expect(page.locator('#artifactRow')).to_contain_text('1 份')
+    page.locator('#themeBtn').click()
+    expect(page.locator('html')).to_have_attribute('data-theme','dark')
+    close_check(context,errors,external)
+
+def check_guided_mobile(browser, base):
+    context = browser.new_context(viewport={'width':390,'height':844},device_scale_factor=1,
+        is_mobile=True,has_touch=True,reduced_motion='reduce')
+    page=context.new_page()
+    errors=[]; page.on('pageerror',lambda e:errors.append(str(e)))
+    page.goto(base + '/agent.html?lesson=loop#lab')
+    expect(page.locator('#lessonStep')).to_be_visible()
+    rect=page.locator('#lessonStep').bounding_box()
+    assert rect['y'] >= 56 and rect['y']+rect['height'] <= 844, rect
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+    context.set_offline(True)
+    for _ in range(4):page.locator('#lessonStep').tap()
+    expect(page.locator('#answerPreview')).to_contain_text('[D2]')
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+    expect(page.locator('#packetLayer circle')).to_have_count(0)
+    assert not errors,errors
+    context.close()
+
+def check_journey_browser(browser, base):
+    for mode, diagram in [('react','#diagram'),('plan','#planStage'),('workflow','#workflowStage')]:
+        context=browser.new_context(viewport={'width':1440,'height':900},reduced_motion='reduce')
+        page=context.new_page(); errors=[]; external=[]
+        page.on('pageerror',lambda e:errors.append(str(e)))
+        def route(req):
+            if req.request.url.startswith(base + '/'): req.continue_()
+            else: external.append(req.request.url); req.abort()
+        page.route('**/*',route)
+        page.goto(base+'/agent.html#lab')
+        page.locator('[data-strategy='+mode+']').click()
+        expect(page.locator(diagram)).to_be_visible()
+        assert sum(page.locator(x).is_visible() for x in ['#diagram','#planStage','#workflowStage'])==1
+        rect=page.locator('#lessonStep').bounding_box()
+        assert rect['y']+rect['height']<=900,rect
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+        expect(page.locator('#deepMessages')).to_be_hidden()
+        page.locator('#lessonStep').focus();page.keyboard.press('Enter')
+        page.locator('#lessonStep').click() # rules request
+        page.locator('#lessonStep').click() # rules execution
+        expect(page.locator('#beatBody')).to_contain_text('还没回填')
+        expect(page.locator('#progressText')).to_contain_text('已回填 0 次')
+        page.locator('#reloadCheckpoint').click()
+        expect(page.locator('#resumeStatus')).to_contain_text('已从检查点恢复')
+        page.locator('#lessonStep').click() # first return
+        expect(page.locator('#progressText')).to_contain_text('已回填 1 次')
+        page.locator('#lessonDeny').click() # premature write
+        page.locator('#lessonStep').click() # rejection
+        expect(page.locator('#beatTitle')).to_contain_text('拦住')
+        page.locator('#lessonStep').click() # next real CI request
+        expect(page.locator('#roundText')).to_contain_text('检查 CI')
+        for _ in range(10):page.locator('#lessonStep').click()
+        expect(page.locator('#beatTitle')).to_contain_text('清单已核验')
+        expect(page.locator('#runComparison')).to_be_visible()
+        close_check(context,errors,external)
+
+
+def check_journey_fault_mobile(browser, base):
+    for mode in ['react','plan','workflow']:
+        context=browser.new_context(viewport={'width':390,'height':844},device_scale_factor=1,
+            is_mobile=True,has_touch=True,reduced_motion='reduce')
+        page=context.new_page(); errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+        page.goto(base+'/agent.html#lab')
+        page.locator('[data-strategy='+mode+']').tap()
+        rect=page.locator('#lessonStep').bounding_box()
+        assert rect['y']+rect['height']<=844,rect
+        page.locator('#lessonStep').tap();page.locator('#faultChoice').tap()
+        page.locator('[data-case=ci-failed]').tap()
+        context.set_offline(True)
+        page.locator('#lessonStep').tap()
+        for _ in range(5):page.locator('#lessonStep').tap()
+        expect(page.locator('#beatTitle')).to_contain_text('CI 未通过')
+        if mode=='plan':expect(page.locator('#planVersion')).to_have_text('v2')
+        if mode=='workflow':expect(page.locator('#workflowStage')).to_have_attribute('data-branch','red')
+        for _ in range(4):page.locator('#lessonStep').tap()
+        expect(page.locator('#beatTitle')).to_contain_text('正确阻断')
+        expect(page.locator('#comparisonGrid')).to_contain_text('登记 0 份')
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+        page.locator('#themeBtn').tap()
+        expect(page.locator('html')).to_have_attribute('data-theme','dark')
+        assert not errors,errors
+        context.close()
+
+def check_journey_comparison_mobile(browser, base):
+    context = browser.new_context(viewport={'width':390,'height':844},device_scale_factor=1,
+        is_mobile=True,has_touch=True,reduced_motion='reduce')
+    page=context.new_page()
+    errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+    page.goto(base+'/agent.html#lab')
+    for number,mode in enumerate(['react','plan','workflow'],1):
+        if number!=1:expect(page.locator('[data-strategy='+mode+']')).to_have_attribute('aria-pressed','true')
+        for _ in range(15):page.locator('#lessonStep').tap()
+        expect(page.locator('#beatTitle')).to_contain_text('清单已核验')
+        expect(page.locator('#progressText')).to_contain_text('已完成 '+str(number)+'/3 种模式')
+        if number<3:
+            expect(page.locator('#lessonStep')).to_contain_text('对比')
+            page.locator('#lessonStep').tap()
+    expect(page.locator('#lessonStep')).to_contain_text('查看对照结果')
+    # A keyboard activation must move focus and scroll the actual result heading into view.
+    page.locator('#lessonStep').focus()
+    page.keyboard.press('Enter')
+    expect(page.locator('#comparisonTitle')).to_be_focused()
+    rect=page.locator('#comparisonTitle').bounding_box()
+    assert rect['y']>=56 and rect['y']+rect['height']<=844,rect
+    expect(page.locator('#comparisonGrid .comparison-record')).to_have_count(3)
+    for entry in page.locator('#comparisonGrid .comparison-record').all():
+        expect(entry).to_contain_text('登记 1 份')
+    page.locator('#compareNewCase').tap()
+    expect(page.locator('#caseOptions')).to_be_visible()
+    expect(page.locator('#caseOptions button').first).to_be_focused()
+    assert not errors,errors
+    context.close()
+
+
 def main():
     with serve() as base, sync_playwright() as playwright:
         kwargs = {'headless': True, 'args': ['--no-sandbox']}
@@ -353,7 +536,7 @@ def main():
             kwargs['executable_path'] = executable
         browser = playwright.chromium.launch(**kwargs)
         print('Chromium', browser.version, flush=True)
-        for check in (check_desktop, check_branches, check_mobile, check_visual_workbench, check_mobile_workbench):
+        for check in (check_desktop, check_branches, check_mobile, check_visual_workbench, check_mobile_workbench, check_guided_desktop, check_guided_mobile, check_journey_browser, check_journey_fault_mobile, check_journey_comparison_mobile):
             check(browser, base)
             print('PASS', check.__name__, flush=True)
         check_direct_file(browser)

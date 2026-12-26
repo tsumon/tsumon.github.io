@@ -1,0 +1,9 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');
+const {pack,units}=require('../agent-memory.js');
+test('token estimator counts CJK, word and punctuation',()=>{assert.equal(units('甲乙 hello-world！'),4);});
+test('all strategies fit every selectable budget',()=>{for(let budget=55;budget<=220;budget+=5)for(const strategy of ['tail','summary','retrieve'])for(const session of ['thread','new'])for(const saved of [true,false]){let m=pack({budget,strategy,session,saved});assert(m.used<=budget);assert.equal(m.used,m.groups.reduce((n,e)=>n+e.cost,0));assert.deepEqual(m.groups.slice(0,2).map(e=>e.id),['system','query']);}});
+test('small recent window misses approval; wide window includes the original rule',()=>{assert(pack({budget:100}).missing.includes('approval'));assert(!pack({budget:220}).missing.includes('approval'));});
+test('summary restores key rule but deliberately loses canary detail',()=>{let m=pack({budget:100,strategy:'summary'});assert.deepEqual(m.missing,[]);assert(!m.facts.includes('canary'));assert(m.groups.some(e=>e.id==='summary'));});
+test('new thread only sees fresh CI; ongoing thread is restored with wider budget',()=>{assert(pack({budget:220,session:'new'}).missing.length===2);assert.deepEqual(pack({budget:220,session:'thread'}).missing,[]);});
+test('retrieved longterm rule crosses threads; withdrawal makes it unavailable',()=>{let m=pack({budget:100,strategy:'retrieve',session:'new',saved:true});assert.deepEqual(m.missing,[]);assert(m.groups.some(e=>e.id==='stored-rule'));assert(!m.groups.some(e=>e.id==='stored-ui'));assert.equal(pack({budget:100,strategy:'retrieve',session:'new',saved:false}).missing.length,2);});
+test('wrong mode cannot magically read a saved store',()=>{const m=pack({budget:220,strategy:'summary',session:'new',saved:true});assert.equal(m.missing.length,2);assert(!m.groups.some(e=>e.source==='store'));});
