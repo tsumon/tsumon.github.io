@@ -27,3 +27,11 @@ test('durable crash and post-commit cancellation are assessed against actual sha
  const b=E.runCase('restart',false);assert(!b.ok);assert.equal(b.records,2);
  const c=E.runCase('cancel');assert(c.ok);assert.equal(c.kind,'cancelled');assert.equal(c.records,1);assert.equal(c.attempts,1);
 });
+
+test('evaluation keeps the exact actual run evidence for trace replay, even when the gate fails or no tool executes',()=>{
+ const full=E.runSuite('full',false);
+ for(const r of full.results){assert.equal(r.traceSource.caseId,r.id);assert.equal(r.traceSource.records,r.records);assert.equal(r.traceSource.gatePassed,r.ok);assert.equal(r.traceSource.resultKind,r.kind);assert.equal(r.traceSource.idempotency,false);}
+ const ack=full.results.find(x=>x.id==='ack').traceSource;assert.equal(ack.ledger.length,2);assert(ack.runtimeEvents.some(e=>e.payload?.result?.code==='ack_lost'));assert.equal(ack.resultKind,'failed');
+ const budget=full.results.find(x=>x.id==='budget').traceSource;assert.equal(budget.runtimeEvents.length,0);assert(budget.outerEvents.some(e=>e.text.includes('预算不足')));
+ const durable=full.results.find(x=>x.id==='restart').traceSource;assert.equal(durable.engine,'durable');assert.equal(durable.events.filter(e=>e.type==='commit').length,2);assert.equal(durable.endState.verified,false);
+});

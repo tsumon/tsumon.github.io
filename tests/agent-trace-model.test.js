@@ -1,0 +1,34 @@
+const test=require('node:test');const assert=require('node:assert/strict');const P=require('../agent-project');const D=require('../agent-durable');const T=require('../agent-trace-model');
+function project(config={},approval='yes',recovery='retry'){
+ let s=P.create(config);const next=(a,v)=>{if(s.phase!=='done')s=P.transition(s,a,v)};
+ next('skill','release-review');next('memory','m1');next('step');next('ci','good');next('decision',config.ci==='red'?'diagnose':'continue');if(s.phase==='logs')next('step');else if(s.phase==='approval'){next('approve',approval);if(s.phase==='write')next('step')};if(s.phase==='recover')next('recover',recovery);if(s.phase==='verify')next('step');
+ return {engine:'project',caseId:'fixture',name:'fixture',resultKind:s.result?.kind,records:s.records.length,attempts:s.attempts,outerEvents:s.events.map((e,i)=>({...e,seq:i+1})),runtimeEvents:s.runtime?.events||[],messages:s.messages,ledger:s.records,state:{phase:s.phase,runtimePhase:s.runtime?.phase}};
+}
+function durable(config){
+ const run=D.simulate(config),end=run.actualEndState;return {engine:'durable',caseId:'fixture',name:'fixture',resultKind:end.status==='done'?'passed':end.status==='cancelled'?'cancelled':'failed',records:run.ledger.length,attempts:end.attempts.write||0,events:run.events,checkpoints:run.checkpoints,ledger:run.ledger,endState:end};
+}
+function verifyRefs(s,t){for(const item of [...t.tracks.flatMap(x=>x.spans),...t.highlights])for(const r of item.refs){assert.ok(s[r.source].length>0);assert.ok(r.source==='messages'?s.messages[r.seq-1]:s[r.source].some(x=>x.seq===r.seq),JSON.stringify(r))}}
+test('project has independent seq axes and actual paired RPC ranges',()=>{const s=project(),t=T.buildTrace(s);assert.deepEqual(t.tracks.map(x=>x.axis),['seq','seq','seq']);const w=t.tracks.find(x=>x.id==='wire').spans.find(x=>x.label==='save_draft');assert.equal(w.status,'ok');assert.ok(w.end>w.start);verifyRefs(s,t)});
+test('budget never creates runtime or protocol spans',()=>{const s=project({budget:'low'}),t=T.buildTrace(s);assert.equal(t.tracks[1].spans.length,0);assert.equal(t.tracks[2].spans.length,0);assert.ok(t.highlights.some(x=>x.label.includes('启动运行框架之前')));verifyRefs(s,t)});
+test('sandbox/stale/denial cannot manufacture save requests',()=>{for(const [cfg,approval] of [[{fault:'sandbox-readonly'}],[{fault:'approval-stale'}],[{},'no']]){const s=project(cfg,approval),t=T.buildTrace(s);assert.equal(t.tracks[2].spans.some(x=>x.label==='save_draft'),false);assert.equal(t.records,0);verifyRefs(s,t)}});
+test('lost ACK is unknown, linked to real first write; second RPC paired and deduplicated',()=>{const s=project({fault:'lost-ack'}),t=T.buildTrace(s),writes=t.tracks[2].spans.filter(x=>x.label==='save_draft');assert.deepEqual(writes.map(x=>x.status),['unknown','ok']);assert.ok(t.highlights.some(x=>x.label==='回执未知不等于没写入'));assert.ok(t.highlights.some(x=>x.label==='重试复用业务登记'));verifyRefs(s,t)});
+test('abort after lost ack remains unknown and preserves actual ledger',()=>{const s=project({fault:'lost-ack'},'yes','abort'),t=T.buildTrace(s);assert.equal(t.resultKind,'unknown');assert.equal(t.records,1);assert.ok(t.highlights.some(x=>x.status==='unknown'));verifyRefs(s,t)});
+test('readback mismatch is business failure not model failure',()=>{const s=project({fault:'tampered'}),t=T.buildTrace(s);assert.ok(t.highlights.some(x=>x.label==='业务验收失败'));assert.equal(t.tracks[1].spans.filter(x=>x.kind==='model').every(x=>x.status==='info'),true);verifyRefs(s,t)});
+test('durable uses true ticks and both parallel attempts',()=>{const s=durable({}),t=T.buildTrace(s);assert.ok(t.tracks.every(x=>x.axis==='tick'));assert.equal(t.tracks.find(x=>x.id==='rules').spans[0].start,t.tracks.find(x=>x.id==='ci').spans[0].start);verifyRefs(s,t)});
+test('durable recovery refs checkpoints and actual commit; no fabricated timestamps',()=>{const s=durable({checkpointEvery:6,crashAt:7}),t=T.buildTrace(s);assert.ok(t.highlights.some(x=>x.label==='恢复到真实检查点'));assert.ok(t.highlights.some(x=>x.label==='外部账本不会随进程状态回退'));assert.ok(t.highlights.some(x=>x.label==='稳定操作 ID 去重'));for(const span of t.tracks.flatMap(x=>x.spans)){assert.equal(span.start,s.events.find(x=>x.seq===span.refs[0].seq).t);assert.equal(span.end,s.events.find(x=>x.seq===span.refs.at(-1).seq).t)}verifyRefs(s,t)});
+test('durable cancellation after write preserves actual record but no done',()=>{const s=durable({cancelAt:7}),t=T.buildTrace(s);assert.equal(t.resultKind,'cancelled');assert.equal(t.records,1);assert.ok(t.highlights.some(x=>x.status==='cancelled'));assert.ok(t.tracks.every(x=>!x.spans.some(y=>y.kind==='done')));verifyRefs(s,t)});
+test('durable duplicate commit and readback failure reflected precisely',()=>{const s=durable({checkpointEvery:6,crashAt:7,idempotency:false}),t=T.buildTrace(s);assert.equal(t.records,2);assert.equal(t.tracks.find(x=>x.id==='write').spans.filter(x=>x.kind==='commit').length,2);assert.equal(t.tracks.find(x=>x.id==='readback').spans.at(-1).status,'error');verifyRefs(s,t)});
+test('read model does not mutate source',()=>{const s=project({fault:'lost-ack'}),before=JSON.stringify(s);T.buildTrace(s);assert.equal(JSON.stringify(s),before)});
+
+test('actual runtime calls aggregate matched stages and preserve precise seq refs',()=>{
+ const s=project(),t=T.buildTrace(s),calls=t.tracks[1].spans.filter(x=>x.kind==='call');
+ assert.equal(calls.length,4);assert.ok(calls.every(x=>x.end>x.start));
+ for(const call of calls){const ev=call.refs.filter(r=>r.source==='runtimeEvents').map(r=>s.runtimeEvents.find(e=>e.seq===r.seq));assert.equal(ev[0].stage,'model');assert.equal(ev.at(-1).stage,'feedback');assert.equal(ev[0].payload.output.id,ev.at(-1).payload.tool_call_id);assert.equal(call.start,ev[0].seq);assert.equal(call.end,ev.at(-1).seq)}
+ verifyRefs(s,t);
+});
+test('safety blocks proposed write span without inventing execute or feedback',()=>{
+ const s=project({fault:'sandbox-readonly'}),t=T.buildTrace(s),w=t.tracks[1].spans.find(x=>x.kind==='call'&&x.label.includes('write_report'));assert.equal(w.status,'blocked');assert.ok(w.details.includes('未观察到工具执行'));assert.ok(w.details.includes('未观察到结果回填'));assert.equal(w.refs.some(r=>r.source==='runtimeEvents'&&s.runtimeEvents.find(e=>e.seq===r.seq).stage==='execute'),false);verifyRefs(s,t)
+});
+test('failed business readback preserves real successful tool span, ACK call remains unknown',()=>{
+ const s=project({fault:'tampered'}),t=T.buildTrace(s),r=t.tracks[1].spans.find(x=>x.label==='read_report');assert.equal(r.status,'ok');assert.ok(r.details.includes('不代表外层业务验收通过'));const ack=T.buildTrace(project({fault:'lost-ack'}));assert.ok(ack.tracks[1].spans.some(x=>x.kind==='call'&&x.status==='unknown'&&x.label.includes('write_report')&&x.details.includes('不等于没有写入')));assert.ok(ack.tracks[1].spans.some(x=>x.kind==='call'&&x.status==='ok'&&x.label.includes('复用业务登记')));
+});

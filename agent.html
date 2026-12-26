@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="agent-book.css">
 <link rel="stylesheet" href="agent-intro.css">
 <link rel="stylesheet" href="agent-eval.css">
+<link rel="stylesheet" href="agent-trace.css">
 <link rel="stylesheet" href="agent-memory.css">
 <link rel="stylesheet" href="agent-mcp.css">
 <link rel="stylesheet" href="agent-skills.css">
@@ -81,7 +82,7 @@
     </div>
     <div class="book-advanced-route" aria-label="协作、验收与组合">
       <a href="#multi-agent"><small>10 / 分工</small><b>多个 Agent 如何协作</b><span>任务交接与合流 →</span></a>
-      <a href="#capstone"><small>11 / 评测</small><b>怎么证明改动有效</b><span>真实门禁与诊断 →</span></a>
+      <a href="#capstone"><small>11 / 评测</small><b>怎么证明改动有效</b><span>真实门禁与轨迹诊断 →</span></a>
       <a href="#project-lab"><small>12 / 组装</small><b>把能力连成一个项目</b><span>从任务到可核验交付 →</span></a>
     </div>
   </section>
@@ -691,7 +692,7 @@ persist(action_id, receipt)</pre><p>真实系统还需把幂等状态和副作�
 </section>
 
 <section id="capstone" class="book-chapter">
-    <header class="chapter-header"><span class="chapter-kicker">11 / EVALUATION</span><h2>为什么测试全绿，系统还会出事故？</h2><p class="book-intro">除了最后一句答得好不好，还要验证工具参数、权限、恢复行为和实际副作用。只测正常路径可能全绿，却漏掉故障后的重复写入。用组合实战和持久执行引擎跑故障门禁，看看测试范围如何改变结论。</p></header>
+    <header class="chapter-header"><span class="chapter-kicker">11 / EVALUATION</span><h2>为什么测试全绿，系统还会出事故？</h2><p class="book-intro">除了最后一句答得好不好，还要验证工具参数、权限、恢复行为和实际副作用。只测正常路径可能全绿，却漏掉故障后的重复写入。用实际引擎跑故障门禁，再打开本次运行轨迹：是哪个环节出了问题？</p></header>
     <div class="book-lab eval-lab">
       <header class="book-lab-header"><h3>实验：同一个候选，只跑正常路径够不够？</h3><p>先关闭幂等保护、运行正常用例；再切换完整故障门禁。组合项目与持久执行引擎真正执行测试，未选用例不算通过。</p></header>
       <div class="eval-toolbar">
@@ -704,6 +705,17 @@ persist(action_id, receipt)</pre><p>真实系统还需把幂等状态和副作�
       <p class="lab-result" id="eval-result" aria-live="polite"></p>
     </div>
     <div class="book-note"><b>测试通过，不一定是任务成功</b> 拒绝未授权写入、阻断红灯和识别错误内容都应该通过各自的断言。一个用例必须满足全部断言才算通过；通过率 = 通过用例数 / 已执行用例数，必须同时看覆盖范围。本实验的数据是确定性夹具，不代表真实模型或线上故障率。</div>
+  <!-- trace.fragment:start -->
+<div id="trace-lab" class="book-lab"><header class="book-lab-header"><h3>诊断台：从一次真实运行定位问题</h3><p>从评测表打开本次真实轨迹，或运行独立样例。看清阻断、未知回执和验收失败发生在哪里。</p></header>
+<div class="lab-controls trace-controls"><label for="trace-sample">运行样例<select id="trace-sample"><option value="green">正常绿灯</option><option value="red">CI 红灯</option><option value="denied">拒绝审批</option><option value="budget">上下文不足</option><option value="ack">保存后丢回执</option><option value="sandbox">沙盒阻断</option><option value="stale">批准后目标改变</option><option value="tamper">登记内容异常</option><option value="restart">写入后进程崩溃</option><option value="cancel">写入后服务端取消</option></select></label><label class="trace-switch"><input id="trace-sample-idempotency" type="checkbox" checked> 幂等保护</label><button type="button" class="lab-button is-primary" id="trace-sample-run">执行样例</button></div>
+<p id="trace-message" aria-live="polite" class="trace-message">请先运行评测样例或选择上方已运行的结果。</p><div id="trace-results" hidden>
+<div class="trace-totals"><div><span id="trace-run-name"></span><b id="trace-verdict"></b></div><div><span>最终业务记录</span><strong id="trace-ledger-count"></strong></div><div><span>最终写入尝试</span><strong id="trace-attempt-count"></strong></div></div><p class="trace-summary" id="trace-summary"></p>
+<div class="trace-view-controls"><label for="trace-filter">来源轨道<select id="trace-filter"></select></label><label for="trace-order">回看进度 <output id="trace-order-value"></output><input type="range" id="trace-order" min="0" max="1" step="1" value="1"></label><p id="trace-axis-note"></p></div>
+<div class="trace-tracks" id="trace-tracks"></div><div class="trace-detail lab-result" id="trace-detail" aria-live="polite"></div>
+<div class="trace-highlights" id="trace-highlights"></div>
+<details class="book-technical"><summary>深入看看：本次运行的原始来源</summary><pre id="trace-raw"></pre></details>
+</div></div>
+  <!-- trace.fragment:end -->
     <div class="book-lab">
       <header class="book-lab-header"><h3>八道实际场景题：你会修哪一层？</h3><p>每个场景对应前面实际做过的交互和约束。选择要修的机制，立即查看因果解释。</p></header>
       <p id="recap-prompt" class="book-intro"></p>
@@ -787,6 +799,8 @@ persist(action_id, receipt)</pre><p>真实系统还需把幂等状态和副作�
 <script src="agent-project.js"></script>
 <script src="agent-intro.js"></script>
 <script src="agent-eval.js"></script>
+<script src="agent-trace-model.js"></script>
+<script src="agent-trace.js"></script>
 <script src="agent-book-nav.js"></script>
 <script src="agent-readability.js"></script>
 </body>

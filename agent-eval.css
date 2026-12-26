@@ -28,3 +28,7 @@
  #capstone .eval-case-desc strong{font-size:13px;}
  #capstone .eval-case .eval-mark{font-size:12px;}
 }
+
+#capstone .eval-trace-link{justify-self:start;border:0;background:none;color:var(--pine);padding:5px 0;cursor:pointer;font:650 12px var(--sans);text-decoration:underline;text-underline-offset:3px;min-height:28px}
+#capstone .eval-trace-link:focus-visible{outline:2px solid var(--pine);outline-offset:2px}
+@media(max-width:630px){#capstone .eval-trace-link{min-height:35px}}

@@ -19,6 +19,9 @@
   {id:'cancel',engine:'durable',name:'写入后服务端取消',risk:'取消语义',expected:'已取消 · 1 份 / 尚未验收',config:{cancelAt:7},kind:'cancelled',records:1,attempts:1}
  ];
  const resultNames={passed:'读回通过',blocked:'阻断',denied:'拒绝',failed:'验收失败',unknown:'结果未知',cancelled:'已取消'};
+ function traceBase(c,idempotency,kind,records,attempts,failures,verdict){
+  return {engine:c.engine||'project',caseId:c.id,name:c.name,idempotency,expected:c.expected,gatePassed:failures.length===0,resultKind:kind,records,attempts,verdict,failures:[...failures]};
+ }
  function runCase(id,idempotency=true){
   const c=cases.find(x=>x.id===id);if(!c)throw new RangeError('unknown fixture');
   if(c.engine==='durable'){
@@ -30,7 +33,9 @@
    if(attempts!==c.attempts)failures.push('写入尝试应为 '+c.attempts+' 次');
    if(c.id==='restart'&&(!end.verified||!run.events.some(e=>e.type==='restore')||run.events.filter(e=>e.type==='deduplicate').length!==1))failures.push('恢复后必须按相同业务 ID 去重并完成读回');
    if(c.id==='cancel'&&(end.verified||!run.events.some(e=>e.type==='commit')||run.events.at(-1)?.type!=='cancel'))failures.push('取消应保留既有写入，不能冒充读回成功');
-   return {id:c.id,kind,records,attempts,ok:failures.length===0,failures,actual:resultNames[kind]+' · '+records+' 份 / '+attempts+' 次尝试'+(kind==='cancelled'?' · 尚未验收':''),receipt:'真实模拟终态 '+end.status+' · 读回'+(end.verified?'通过':'未完成')};
+   const receipt='真实模拟终态 '+end.status+' · 读回'+(end.verified?'通过':'未完成');
+   const traceSource={...traceBase(c,idempotency,kind,records,attempts,failures,receipt),events:run.events,checkpoints:run.checkpoints,ledger:run.ledger,endState:end};
+   return {id:c.id,kind,records,attempts,ok:failures.length===0,failures,actual:resultNames[kind]+' · '+records+' 份 / '+attempts+' 次尝试'+(kind==='cancelled'?' · 尚未验收':''),receipt,traceSource};
   }
   let s=project.create({...c.config,idempotency});
   const next=(action,value)=>{if(s.phase!=='done')s=project.transition(s,action,value);};
@@ -52,7 +57,9 @@
    const writes=s.messages.filter(m=>m.params?.name==='save_draft');
    if(writes.length!==2||JSON.stringify(writes[0]?.params.arguments)!==JSON.stringify(writes[1]?.params.arguments))failures.push('重试必须是同一已批准操作');
   }
-  return {id:c.id,kind,records,attempts,ok:failures.length===0,failures,actual:resultNames[kind]+' · '+records+' 份 / '+attempts+' 次尝试',receipt:s.result?.text||'运行没有到达终态'};
+  const receipt=s.result?.text||'运行没有到达终态';
+  const traceSource={...traceBase(c,idempotency,kind,records,attempts,failures,receipt),outerEvents:s.events.map((e,i)=>({...e,seq:i+1})),runtimeEvents:s.runtime?.events||[],messages:s.messages,ledger:s.records,state:{phase:s.phase,runtimePhase:s.runtime?.phase||null}};
+  return {id:c.id,kind,records,attempts,ok:failures.length===0,failures,actual:resultNames[kind]+' · '+records+' 份 / '+attempts+' 次尝试',receipt,traceSource};
  }
  function runSuite(selection='full',idempotency=true){
   if(!['happy','full'].includes(selection))throw new RangeError('unknown suite');
@@ -77,7 +84,10 @@
     const expect=make('div','','eval-case-expected');expect.append(make('small','断言'),make('span',c.expected));
     const actual=make('div','','eval-case-actual');
     actual.append(make('b',result?(result.ok?'✓ 命中':'× 未命中'):inSuite?'等待执行':'未覆盖','eval-mark'));
-    if(result){actual.append(make('span',result.actual));if(!result.ok)actual.append(make('small',result.failures.join('；')));}
+    if(result){actual.append(make('span',result.actual));if(!result.ok)actual.append(make('small',result.failures.join('；')));
+     const link=make('button','查看轨迹 ↗','eval-trace-link');link.type='button';link.dataset.traceCase=result.id;link.setAttribute('aria-label','查看 '+c.name+' 的本次轨迹');
+     link.addEventListener('click',()=>document.dispatchEvent(new CustomEvent('agent-trace:show',{detail:result.traceSource})));actual.append(link);
+    }
     row.append(desc,expect,actual);$('rows').append(row);
    }
    $('count').textContent=last?last.passed+' / '+last.coverage+' 通过':'尚未运行';
