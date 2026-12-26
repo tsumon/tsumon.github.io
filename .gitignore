@@ -9,3 +9,6 @@ skills-lock.json
 CHANGELOG-MATH.md
 README-MATH.md
 CLAUDE.md
+
+__pycache__/
+*.py[cod]

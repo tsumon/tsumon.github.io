@@ -1119,8 +1119,11 @@ select:focus, .text-input:focus { border-color: var(--accent-line); }
 }
 @media (max-width: 560px) {
   .hero h1 { font-size: 36px; }
-  .pagelinks { gap: 6px; }
-  .pagelink { padding: 6px 10px; font-size: 12.5px; }
+  .topbar-right { min-width: 0; gap: 8px; }
+  .pagelinks { gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .pagelinks::-webkit-scrollbar { display: none; }
+  .pagelink { padding: 6px 8px; font-size: 12.5px; white-space: nowrap; flex: 0 0 auto; }
+  .theme-btn { flex: 0 0 36px; }
   .pagelink-sep { height: 12px; margin: 0 2px; }
 }
 

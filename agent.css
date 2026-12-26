@@ -1,0 +1,91 @@
+/* Agent 工程 · inherit the book's original typography and warm palette. */
+.agent-intro { padding-top: 72px; }
+.agent-kicker { font: 12px var(--mono); letter-spacing: .08em; color: var(--accent-ink); margin-bottom: 13px; }
+.agent-intro h1 { font: 600 clamp(36px, 5.3vw, 66px)/1.15 var(--font-head); letter-spacing: -.025em; margin: 0 0 20px; }
+.agent-intro .lead { margin-bottom: 24px; }
+.agent-roles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 24px 0; }
+.agent-roles > div { border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); padding: 14px 16px; }
+.agent-roles strong, .agent-roles span { display: block; }
+.agent-roles span { font-size: 13.5px; color: var(--read); margin-top: 3px; }
+.agent-note { margin-top: 28px; }
+.agent-ch { padding-top: 54px; padding-bottom: 24px; }
+.harness-lab { min-width: 0; }
+.harness-lab .demo-head p { color: var(--read); }
+[data-page="agent"] .foot p a { color: var(--accent-ink); }
+.harness-controls { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; }
+.harness-controls label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--read); }
+.harness-controls select {
+  padding: 8px 10px; min-height: 38px; max-width: 100%;
+  border: 1px solid var(--line); border-radius: var(--r-sm); font: inherit;
+  background: var(--surface); color: var(--text);
+}
+.harness-sub { color: var(--read); font-size: 12.5px; line-height: 1.6; margin: 8px 0 14px; }
+.harness-path { list-style: none; min-width: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin: 20px 0 16px; }
+.harness-path li { position: relative; border-radius: var(--r-sm); padding: 12px 8px; min-width: 0; border: 1px solid var(--line); background: var(--bg-2); }
+.harness-path li > * { display: block; }
+.harness-path li span { font: 11px var(--mono); color: var(--dim); }
+.harness-path li b { margin: 3px 0 0; font-size: 14px; }
+.harness-path li small { font-size: 10.5px; color: var(--read); line-height: 1.4; }
+.harness-path li.is-active { border-color: var(--accent); background: var(--accent-soft); }
+.harness-path li.is-active b, .harness-path li.is-active span { color: var(--accent-ink); }
+.harness-stats { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; margin-bottom: 18px; }
+.harness-stats > div { border-bottom: 1px solid var(--line); padding: 8px; min-width: 0; }
+.harness-stats .stat span { color: var(--read); font-size: 12px; }
+.harness-stats .stat small { font-size: 11px; color: var(--read); }
+.harness-stats .stat b { display: block; font-size: 22px; white-space: nowrap; color: var(--accent-ink); }
+.harness-stage { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.harness-statepane, .harness-card {
+  min-width: 0; border: 1px solid var(--line); border-radius: var(--r-sm);
+  background: var(--surface); padding: 14px;
+}
+.harness-right { display: grid; gap: 12px; min-width: 0; }
+.harness-card h4, .harness-evidence h4, .harness-approval h4 { margin: 0 0 5px; font-size: 14px; }
+.harness-card h4 span { float: right; color: var(--accent-ink); }
+.harness-tag { font: 10px var(--mono); letter-spacing: .06em; color: var(--accent-ink); }
+#status { margin: 4px 0 7px; font-family: var(--font-head); font-size: 19px; }
+#explanation { font-size: 14px; color: var(--read); margin: 0 0 12px; }
+.harness-statepane .btn-row { flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.harness-lab button:disabled { opacity: .52; cursor: not-allowed; }
+.harness-lab button:focus-visible, .harness-detail summary:focus-visible, .harness-exercises summary:focus-visible, .harness-controls select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.harness-lab .harness-json, .harness-lab .harness-file, .harness-lab pre {
+  margin: 8px 0 0; padding: 10px; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word;
+  font-size: 11.5px; line-height: 1.6; max-height: 285px; overflow: auto;
+}
+.harness-evidence { border-top: 1px solid var(--line); padding-top: 12px; }
+.harness-approval { padding: 12px; margin: 12px 0; border: 1px solid var(--accent-line); background: var(--accent-soft); border-radius: var(--r-sm); }
+.harness-approval p { margin: 4px 0 7px; font-size: 13px; color: var(--read); }
+.harness-approval .btn-row { margin-top: 10px; }
+.harness-messages, .harness-trace { padding: 0; margin: 0; list-style: none; max-height: 330px; overflow: auto; }
+.harness-messages li, .harness-trace li { padding: 7px 0; border-top: 1px solid var(--line-soft); overflow-wrap: anywhere; }
+.harness-messages strong, .harness-messages span { display: block; }
+.harness-messages strong { font-size: 11px; color: var(--accent-ink); }
+.harness-messages span { font-size: 13px; color: var(--read); }
+.harness-detail, .harness-exercises details { border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg-2); padding: 10px 13px; margin-top: 12px; }
+.harness-detail summary, .harness-exercises summary { cursor: pointer; color: var(--text); font-weight: 600; font-size: 14px; }
+.harness-detail[open] > summary, .harness-exercises details[open] > summary { margin-bottom: 8px; color: var(--accent-ink); }
+.harness-trace li > span { color: var(--read); font-size: 13px; }
+.harness-trace details summary { font-weight: 400; color: var(--accent-ink); font-size: 12px; }
+.harness-fixtures { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+.harness-exercises p { margin: 0; font-size: 14px; color: var(--read); }
+.agent-ch .eq pre { margin-bottom: 12px; }
+@media (max-width: 900px) {
+  .agent-intro { padding-top: 34px; }
+  .agent-ch { padding-top: 34px; }
+  .harness-stage, .harness-fixtures { grid-template-columns: 1fr; }
+  .harness-path { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .agent-wide-nav, [data-page="agent"] .pagelink-sep, [data-page="agent"] .progress-chap { display: none; }
+  .agent-roles { grid-template-columns: 1fr; gap: 6px; }
+  .agent-roles > div { display: flex; gap: 12px; align-items: baseline; }
+  .agent-roles span { margin: 0; }
+  .harness-controls { gap: 8px; }
+  .harness-controls label { flex: 1 1 108px; min-width: 0; }
+  .harness-controls button { flex-basis: 100%; }
+  .harness-path li { padding: 9px 6px; }
+  .harness-stats .stat b { font-size: 17px; }
+  .harness-statepane, .harness-card { padding: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-page="agent"] *, [data-page="agent"] *::before, [data-page="agent"] *::after { animation: none !important; transition: none !important; }
+}

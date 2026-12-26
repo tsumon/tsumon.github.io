@@ -4,7 +4,7 @@
 
 一本图解书。先把机器打通，再把符号捡回来，最后看字怎么变成事。
 
-阅读顺序固定：**工程 → 数学 → 模型**。互动版和水墨本走同一条线。
+阅读顺序固定：**工程 → 数学 → 模型**。互动版和水墨本走同一条线。模型读完后，可继续第四册 **[Agent 工程](agent.html)**，使用可操作的执行实验理解模型如何真正完成任务。
 
 <p align="center">
   <img src="./assets/ink/cover-basics.jpg" width="250" alt="工程一册封面：焦墨插头插入圆孔，电线写成一笔书法。">
@@ -40,6 +40,19 @@ GitHub Pages 根目录是模型页 [`index.html`](index.html)。顶栏已按工�
 | --- | --- | --- | --- |
 | 互动版 | [basics.html](basics.html) | [math.html](math.html) | [index.html](index.html) |
 | 水墨本 | [ink-basics.html](ink-basics.html) | [ink-math.html](ink-math.html) | [ink.html](ink.html) |
+
+## Agent 工程 · Harness
+
+[进入互动工作台](https://tsumon.github.io/agent.html#lab)。使用浏览器内的确定性模型替身、三份实验文档及一个虚拟报告，从工具请求走到参数校验、写入审批、调用 ID 回填和读回复核。支持参数错误、瞬时/持续超时、写入回执丢失后的幂等重试、模型调用预算和同一标签页的检查点恢复。原有三册、教材讲解和章节地址不变；后续 Memory、MCP 与 Skills 将沿同一运行契约迭代。
+
+运行框架与 UI 分离，确定性测试无需依赖或 API Key：
+
+```bash
+node --test tests/agent-engine.test.js
+python3 tests/check_site.py
+# 可选浏览器回归（先安装 Python playwright 与 Chromium）
+python3 tests/browser_smoke.py
+```
 
 ## 备忘
 

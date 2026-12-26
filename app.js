@@ -35,7 +35,7 @@ readPalette();
   btn.addEventListener('click', () => {
     const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', next);
-    localStorage.setItem('theme', next);
+    try { localStorage.setItem('theme', next); } catch (_) { /* keep theme applied in this page */ }
     readPalette();
     REDRAW.forEach(fn => { try { fn(); } catch (e) {} });
     document.dispatchEvent(new CustomEvent('themechange'));

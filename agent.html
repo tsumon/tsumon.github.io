@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent 工程 · 看得见的大模型</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="agent.css">
+<script>
+  (function () {
+    var t;
+    try { t = localStorage.getItem('theme'); } catch (_) {}
+    document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+  })();
+</script>
+</head>
+<body data-page="agent">
+<header class="topbar">
+  <a class="brand" href="index.html"><span class="brand-mark"></span><span class="brand-name">看得见的大模型</span></a>
+  <div class="topbar-right">
+    <nav class="pagelinks" aria-label="全书目录">
+      <a class="pagelink" href="basics.html">工程基础</a>
+      <a class="pagelink" href="math.html">数学基础</a>
+      <a class="pagelink" href="index.html">模型</a>
+      <a class="pagelink is-on" href="agent.html" aria-current="page">Agent 工程</a>
+      <span class="pagelink-sep" aria-hidden="true"></span>
+      <a class="pagelink agent-wide-nav" href="ink-basics.html">水墨本</a>
+      <a class="pagelink agent-wide-nav" href="guide/">教材讲解</a>
+    </nav>
+    <button type="button" class="theme-btn" id="themeBtn" aria-label="切换深浅色">
+      <svg class="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg class="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+  </div>
+  <div class="progress"><i id="progressBar"></i><span class="progress-chap" id="progressChap"></span></div>
+</header>
+<aside class="rail">
+  <ol class="rail-list">
+    <li><a href="#harness"><b>01</b> Agent Harness</a></li>
+    <li><a href="#lab"><b>→</b> 运行一次</a></li>
+    <li><a href="#contracts"><b>02</b> 关键契约</a></li>
+    <li><a href="#exercises"><b>03</b> 练习与复盘</a></li>
+  </ol>
+  <div class="rail-sep">前置知识</div>
+  <ol class="rail-list">
+    <li><a href="index.html#ch10"><b>10</b> LangGraph 与链</a></li>
+    <li><a href="basics.html"><b>B</b> 工程基础</a></li>
+    <li><a href="math.html"><b>M</b> 数学基础</a></li>
+    <li><a href="ink-basics.html"><b>墨</b> 水墨本</a></li>
+    <li><a href="guide/"><b>讲</b> 教材讲解</a></li>
+  </ol>
+</aside>
+<main>
+  <section id="harness" class="ch agent-intro">
+    <div class="agent-kicker">第四册 · Agent 工程 · 第一课</div>
+    <h1>模型会说话，<br>谁让它把事做完？</h1>
+    <p class="lead">模型输出一个工具调用请求，不等于工具已经执行。Agent Harness（运行框架）负责把请求变成受控的行动，把真实结果交还给模型，再决定下一步是否继续。</p>
+    <div class="agent-roles">
+      <div><strong>模型</strong><span>提出行动、解释结果</span></div>
+      <div><strong>Harness</strong><span>校验、调度、停下来等确认</span></div>
+      <div><strong>工具</strong><span>按输入执行，返回可核对的结果</span></div>
+    </div>
+    <div class="hero-cta"><a class="btn btn-primary" href="#lab">亲手运行一次</a><a class="btn btn-ghost" href="index.html#ch10">回看链与图</a></div>
+    <div class="note agent-note"><b>一个容易混淆的地方</b>LangGraph 能编排 State、Node 和 Edge，而 Harness 是围绕模型与工具的执行契约：谁能调用什么、失败如何反馈、何时挂起、何时算完成。图可以用来实现 Harness 的一部分，并不限定唯一架构。</div>
+  </section>
+
+  <section class="ch agent-ch" id="lab">
+    <div class="ch-head"><span class="ch-num">01</span><h2>从一次工具请求到交付验收</h2></div>
+    <p class="lead">假设一个开发团队让 Agent 查找发布门禁，生成发布清单并读回确认。这里使用确定性策略代替真实模型、三个本地数据文档和一个实验文件；工具校验、查找、写入与结果配对都由代码运行，不是播放预设动画。</p>
+    <div class="demo demo-wide harness-lab" aria-label="Agent Harness 互动实验">
+      <div class="demo-head">
+        <h3>发布清单 · 执行工作台</h3>
+        <p>任选一种情境和模型调用次数，开始后按「下一步」。特别留意工具执行完成与结果回填之间的差别。</p>
+      </div>
+      <div class="demo-body">
+        <div class="harness-controls">
+          <label for="scenario">情境
+            <select id="scenario">
+              <option value="normal">正常执行</option>
+              <option value="invalid">首次参数类型错误</option>
+              <option value="transient">首次检索超时</option>
+              <option value="persistent">连续检索超时</option>
+              <option value="ack-lost">写入成功但回执丢失</option>
+            </select>
+          </label>
+          <label for="budget">模型调用预算
+            <select id="budget">
+              <option value="2">2 次</option><option value="3">3 次</option><option value="4">4 次</option><option value="6" selected>6 次</option><option value="8">8 次</option>
+            </select>
+          </label>
+          <button class="btn btn-sm btn-ghost" id="labReset" type="button">按设置开启新实验</button>
+        </div>
+        <p class="harness-sub">当前情境：<strong id="activeScenario">正常执行</strong>。修改设置后请开启新实验。预算计数是模型请求次数，不是 Token 数。</p>
+        <ol class="harness-path" id="path" aria-label="当前执行阶段">
+          <li data-stage="model"><span>01</span><b>模型</b><small>提出调用</small></li>
+          <li data-stage="validate"><span>02</span><b>校验</b><small>匹配 Schema</small></li>
+          <li data-stage="approval"><span>03</span><b>审批</b><small>写入才需要</small></li>
+          <li data-stage="execute"><span>04</span><b>执行</b><small>取得回执</small></li>
+          <li data-stage="feedback"><span>05</span><b>回填</b><small>关联调用 ID</small></li>
+          <li data-stage="done"><span>06</span><b>收尾</b><small>已验证 / 停止</small></li>
+        </ol>
+        <div class="harness-stats">
+          <div class="stat"><span>模型请求</span><b class="mono" id="callCount">0 / 6</b></div>
+          <div class="stat"><span>工具回填</span><b class="mono" id="toolCount">0</b></div>
+          <div class="stat"><span>实际写入</span><b class="mono" id="writeCount">0</b><small id="attemptCount">尝试 0 次</small></div>
+        </div>
+        <div class="harness-stage">
+          <div class="harness-statepane">
+            <span class="harness-tag" id="phaseTag">准备就绪</span>
+            <h4 id="status" aria-live="polite">下一步：模型提出调用</h4>
+            <p id="explanation">点下一步，查看请求消息里模型到底知道什么。</p>
+            <div class="btn-row">
+              <button class="btn btn-sm btn-primary" id="labStep" type="button">下一步</button>
+              <button class="btn btn-sm" id="labRun" type="button" aria-pressed="false">连续运行</button>
+              <button class="btn btn-sm btn-ghost" id="labReload" type="button">重载页面恢复</button>
+            </div>
+            <div class="harness-approval" id="approval" hidden>
+              <h4>等待人工决定</h4>
+              <p>写入目标：<code>release-note.md</code>。在下面查看拟写内容。只有批准本次请求，才进入真实实验写入阶段。重试使用相同的操作 ID，而每次工具调用 ID 独立。</p>
+              <pre id="writePreview"></pre>
+              <div class="btn-row"><button class="btn btn-sm btn-primary" id="approve" type="button">批准本次写入</button><button class="btn btn-sm" id="deny" type="button">拒绝</button></div>
+            </div>
+            <p class="harness-sub" id="checkpointStatus" role="status">同一标签页刷新可以恢复检查点；不会操作你的真实文件。</p>
+            <div class="harness-evidence">
+              <h4>这一步的输入 / 输出</h4>
+              <pre class="harness-json" id="payload">尚无事件</pre>
+            </div>
+          </div>
+          <div class="harness-right">
+            <div class="harness-card">
+              <h4>消息历史 <span id="messageCount" class="mono">1</span></h4>
+              <p class="harness-sub">这里才是下一次模型请求使用的消息。</p>
+              <ol class="harness-messages" id="messages"></ol>
+            </div>
+            <div class="harness-card">
+              <h4>实验文件</h4>
+              <p class="harness-sub">匹配实际读/写结果，不只是模型说了什么。</p>
+              <pre class="harness-file" id="workspace">release-note.md 尚不存在</pre>
+            </div>
+          </div>
+        </div>
+        <details class="harness-detail">
+          <summary>查看完整执行轨迹（按实际发生顺序）</summary>
+          <ol class="harness-trace" id="trace"></ol>
+        </details>
+        <details class="harness-detail">
+          <summary>查看上次模型输入快照（不会被后来消息修改）</summary>
+          <pre class="harness-json" id="request">尚没有模型请求</pre>
+        </details>
+        <details class="harness-detail">
+          <summary>工具注册表与三个实验文档</summary>
+          <div class="harness-fixtures"><pre id="schema"></pre><pre id="docs"></pre></div>
+        </details>
+      </div>
+    </div>
+    <div class="note"><b>一次实验能观察到什么</b>选「首次检索超时」，失败回执也进入消息历史；模型收到失败后才能重新请求。选 2 次预算，流程可能在读回校验前停住。审批拒绝后，返回拒绝结果，不执行写入。模型不会因为 UI 显示一个调用卡片就自动获得工具结果。</div>
+  </section>
+
+  <section class="ch agent-ch" id="contracts">
+    <div class="ch-head"><span class="ch-num">02</span><h2>三个不能混在一起的边界</h2></div>
+    <div class="cards">
+      <div class="card"><h4>请求 ≠ 执行</h4><p>工具调用只是模型生成的结构化建议。运行框架确认工具存在、参数符合 Schema、权限允许，才可执行。本课只允许搜索文档、写入或读取一个实验文件。</p></div>
+      <div class="card"><h4>执行 ≠ 回填</h4><p>工具有独立的回执。用 tool_call_id 与请求配对，追加到消息历史；下一轮输入才含这条真实结果。失败也应回填有结构的错误，不能伪装成成功。</p></div>
+      <div class="card"><h4>完成 ≠ 自称完成</h4><p>写入回执证明发生过写入；读回文本与有来源的清单对照才算验收。本课设置调用预算、有限重试和写入审批，未验收必须明确停止。</p></div>
+    </div>
+    <div class="note"><b>Checkpoint 不等于长期记忆</b>本课每次状态变化都把实验状态保存到本标签页的 sessionStorage，刷新后停在恢复的阶段。如果写入曾完成但回执还没进入历史，接下来应回填而不是重写。这里的文件也在实验状态内，因此能展示确定性的恢复过程。真实系统还有外部数据库/文件与状态双写的崩溃窗口，需要幂等键、持久回执或事务恢复。试试「写入成功但回执丢失」：模拟存储把内容与成功回执一起记录，重试的操作 ID 不变，工具调用 ID 不同，执行尝试为两次，但实际只写一次。这个保证来自本课的虚拟存储设计，不等同任意外部系统的 exactly-once 保证。真实 <a href="https://docs.langchain.com/oss/javascript/langgraph/interrupts">LangGraph interrupt</a> 恢复时会重新进入受影响的节点，并非从函数中断行继续；本实验只是显式阶段状态机。</div>
+    <div class="eq">
+      <div class="eq-label">运行契约 · 极简伪代码</div>
+      <pre><code>while model_calls &lt; budget:
+    request = freeze(messages)
+    decision = model(request)
+    if decision.is_final:
+        return verify_or_report_incomplete(decision)
+    call = validate(decision.tool_call)
+    result = authorize_and_execute(call)
+    messages.append(tool_result(call.id, result))
+    persist_checkpoint()
+return incomplete("budget exhausted")</code></pre>
+      <p class="eq-why">真实系统可能并行调用多个工具；本例每次只处理一个调用，便于观察阶段和 ID 配对，预算限制不替代超时、取消和错误处理。</p>
+    </div>
+  </section>
+
+  <section class="ch agent-ch" id="exercises">
+    <div class="ch-head"><span class="ch-num">03</span><h2>先预测，再用轨迹验证</h2></div>
+    <p class="lead">切换情境、调整预算或刷新后继续。每个实验的结果都能用上方的消息和文件状态检验。</p>
+    <div class="harness-exercises">
+      <details><summary>工具刚执行完，下一轮模型已经拿到结果了吗？</summary><p>还没有。先停在「回填」阶段，检查实验文件或回执；然后按下一步，带有同一个调用 ID 的 tool 消息才进入历史。再下一步检查最新请求快照。</p></details>
+      <details><summary>第一次写入已经批准，刷新会再执行一次吗？</summary><p>在实际写入完成后、回填前重载页面。恢复阶段仍是「回填」，写入计数保持 1。继续直到读回验证结束，确认不会重写。若在审批时刷新，则依然等待审批。</p></details>
+      <details><summary>预算设为 3，为什么有文件也不一定完成？</summary><p>正常路径中，第 1 次请求检索，第 2 次请求写入，第 3 次请求读取。还需下一次模型请求根据读回回执作最终判断；预算耗尽会停止而非宣称成功。试完再将预算设为 4 或 6 进行对照。</p></details>
+      <details><summary>写入已经成功，但回执丢失，重试会不会写两次？</summary><p>选择「写入成功但回执丢失」。第一次批准后，虚拟文件已存在，但模型只收到 ack_lost。继续同一操作 ID 的第二次请求并批准，存储返回原回执，实际写入计数仍为 1，尝试计数为 2。最后读回核验。每次工具调用 ID 不同，操作 ID 相同。</p></details>
+      <details><summary>遇到两次超时，为什么不能一直重试？</summary><p>在「连续检索超时」中，第一次错误回填后允许重试一次。第二次超时后下一轮返回未完成。两次工具错误和停止原因可查，实验文件仍为空。</p></details>
+    </div>
+    <p class="harness-sub">接下来将沿相同的执行契约深入 Memory、MCP 和 Skills。它们是持续扩展的课程方向，不是当前已经上线的空白章节。</p>
+    <a class="btn btn-ghost" href="#lab">返回工作台</a>
+  </section>
+  <footer class="foot"><div class="foot-in">
+    <p>实验为浏览器内的确定性教学实现，不调用模型接口，不访问网络工具，不写你的真实文件。可查看 <a href="agent-engine.js">运行框架源码</a> 和 <a href="tests/agent-engine.test.js">回归用例</a>。</p>
+    <p class="foot-links"><a href="index.html">回到模型册</a><span class="foot-sep">·</span><a href="ink-basics.html">水墨本</a><span class="foot-sep">·</span><a href="guide/">教材讲解</a></p>
+  </div></footer>
+</main>
+<script src="app.js"></script>
+<script src="agent-engine.js"></script>
+<script src="agent-lab.js"></script>
+</body>
+</html>
