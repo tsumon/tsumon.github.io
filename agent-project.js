@@ -179,7 +179,24 @@
   function render(){
    const m=map[s.phase];
    get('current').textContent=m[0];get('title').textContent=m[2];get('hint').textContent=m[3];get('status').textContent=s.status;
-   get('approval-preview').hidden=s.phase!=='approval';get('approval-text').textContent=s.phase==='approval'?s.draft+'\n来源：'+s.draftSources.join(' / '):'';
+   get('approval-preview').hidden=s.phase!=='approval';
+   const approvalText=get('approval-text');approvalText.replaceChildren();
+   if(s.phase==='approval'){
+    // Render the exact frozen Markdown as readable business content, without
+    // treating it as HTML or hiding any lines the learner is asked to approve.
+    const lines=s.draft.split('\n');let list=null;
+    for(const line of lines){
+      if(line.startsWith('- ')){
+       if(!list){list=document.createElement('ul');approvalText.append(list);}
+       const item=document.createElement('li');item.textContent=line.slice(2);list.append(item);
+      }else{
+       list=null;
+       if(line.startsWith('# ')){const h=document.createElement('h5');h.textContent=line.slice(2);approvalText.append(h);}
+       else if(line){const text=document.createElement('p');text.textContent=line;approvalText.append(text);}
+      }
+    }
+    const sources=document.createElement('p');sources.className='project-approval-sources';sources.textContent='来源：'+s.draftSources.join(' / ');approvalText.append(sources);
+   }
    sec.querySelectorAll('[data-project-stage]').forEach(el=>{
     const stage=s.result?.stage||m[1],key=el.dataset.projectStage,active=key===stage;
     el.classList.toggle('project-active',active);el.classList.toggle('project-past',order[key]<order[stage]);

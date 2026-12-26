@@ -1,0 +1,28 @@
+/* The learning path is readable before raw code is opened. */
+#agent-book .probe-summary{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:16px;margin:14px 0 12px}
+#agent-book .probe-summary>div{border-top:1px solid var(--line);padding:8px 0 3px;min-width:0}
+#agent-book .probe-summary h4{font:650 12px/1.4 var(--sans);color:var(--muted);margin:0 0 7px}
+#agent-book .probe-summary p,#agent-book .probe-summary ul{font:14px/1.65 var(--sans);color:var(--ink);margin:0;overflow-wrap:anywhere}
+#agent-book .probe-summary ul{padding-left:17px;margin-top:6px}
+#agent-book .probe-summary li{margin:4px 0}
+#agent-book .probe-summary .is-fault{color:var(--fault)}
+#agent-book .probe-summary [hidden]{display:none!important}
+#agent-book .code-disclosure{padding:9px 0 3px;margin:8px 0;border-top:1px solid var(--line)}
+#agent-book .code-disclosure summary{cursor:pointer;color:var(--pine);font:650 13px/1.6 var(--sans)}
+#agent-book .code-disclosure[open] summary{margin-bottom:9px}
+#agent-book .raw-copy-row{display:flex;justify-content:flex-end;align-items:center;gap:7px;margin:5px 0 0}
+#agent-book .raw-copy{border:1px solid var(--line);background:var(--paper);color:var(--pine);border-radius:5px;padding:4px 9px;font:650 12px/1.5 var(--sans);cursor:pointer;min-height:29px}
+#agent-book .raw-copy:hover{border-color:var(--pine)}
+#agent-book .raw-copy-status{font-size:11px;color:var(--muted)}
+#agent-book #project-lab .project-approval-text{font:14px/1.7 var(--sans);color:var(--ink);background:var(--white);border-radius:7px;padding:9px 12px;margin-top:8px;overflow-wrap:anywhere}
+#agent-book #project-lab .project-approval-text h5{font:700 14px/1.4 var(--sans);margin:0 0 5px}
+#agent-book #project-lab .project-approval-text ul{padding-left:18px;margin:5px 0}
+#agent-book #project-lab .project-approval-text li{margin:4px 0}
+#agent-book #project-lab .project-approval-text p{font-size:12px;margin:6px 0 0}
+#agent-book #project-lab .project-approval-sources{color:var(--pine);font-weight:650}
+@media(max-width:650px){
+ #agent-book .probe-summary{grid-template-columns:minmax(0,1fr);gap:7px;margin:10px 0}
+ #agent-book .probe-summary p,#agent-book .probe-summary ul{font-size:13px}
+ #agent-book .raw-copy{min-height:35px}
+ #agent-book #project-lab .project-approval-text{font-size:13px;padding:8px 9px}
+}

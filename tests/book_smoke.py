@@ -1,5 +1,5 @@
 """Real browser checks for each separate mechanism in the complete Agent volume."""
-import os
+import os,re
 from playwright.sync_api import sync_playwright, expect
 from browser_smoke import serve
 
@@ -15,6 +15,8 @@ def start(browser,base,mobile=False):
     page.route('**/*',route)
     page.goto(base+'/agent.html')
     expect(page.locator('.book-chapter')).to_have_count(10)
+    # All raw code/JSON/logs are opt-in on the default reading path.
+    assert page.locator('#agent-book pre').evaluate_all('(els)=>els.every(e=>Boolean(e.closest("details:not([open])")))')
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
     return page,context,errors,outside
 
@@ -53,11 +55,26 @@ def intro(page):
 
 def tool_contract(page):
     chapter(page,'tool-contract')
+    expect(page.locator('#probe-summary-request')).to_contain_text('检索资料')
+    expect(page.locator('#probe-json')).to_be_hidden()
+    expect(page.locator('#probe-receipt')).to_be_hidden()
+    for id in ('tool-contract-code','decision-contract-code','harness-contract-code'):
+        assert not page.locator('#'+id).evaluate('(el)=>el.open')
     click(page,'probe-step')
     expect(page.locator('#probe-status')).to_contain_text('校验通过')
     click(page,'probe-step')
     expect(page.locator('#probe-receipt')).to_contain_text('D1')
     expect(page.locator('#probe-receipt')).to_contain_text('D2')
+    expect(page.locator('#probe-summary-receipt')).to_contain_text('2 份')
+    expect(page.locator('#probe-summary-results li')).to_have_count(2)
+    expect(page.locator('#probe-receipt')).to_be_hidden()
+    page.locator('#probe-raw summary').click()
+    expect(page.locator('#probe-json')).to_be_visible()
+    expect(page.locator('#probe-receipt')).to_be_visible()
+    page.locator('#probe-raw [data-copy-target="probe-json"]').click()
+    expect(page.locator('#probe-raw .raw-copy-status').first).to_have_text(re.compile('已复制|已选中'))
+    page.locator('#probe-raw summary').click()
+    expect(page.locator('#probe-json')).to_be_hidden()
     expect(page.locator('#probe-returned')).to_have_text('0 条')
     click(page,'probe-step')
     expect(page.locator('#probe-returned')).to_have_text('1 条')
@@ -65,6 +82,8 @@ def tool_contract(page):
     click(page,'probe-step')
     expect(page.locator('#probe-receipt')).to_contain_text('schema_error')
     expect(page.locator('#probe-status')).to_contain_text('没有运行工具')
+    expect(page.locator('#probe-summary-receipt')).to_contain_text('拒绝执行')
+    expect(page.locator('#probe-receipt')).to_be_hidden()
     click(page,'probe-step')
     expect(page.locator('#probe-returned')).to_have_text('1 条')
     click(page,'probe-bad-path')
@@ -121,6 +140,50 @@ def memory(page):
     page.locator('#mem-budget').focus();page.keyboard.press('Home')
     pairs=page.locator('#mem-total').inner_text().split('/')
     assert int(pairs[0])<=int(pairs[1]) and int(pairs[1])==55
+
+def retrieval(page):
+    chapter(page,'memory')
+    expect(page.locator('#ret-coverage')).to_have_text('1 / 3')
+    expect(page.locator('#ret-used')).to_have_text('96 / 105')
+    point=page.locator('#ret-plot .ret-query-line').get_attribute('x2')
+    page.locator('#ret-rerank').check()
+    expect(page.locator('#ret-coverage')).to_have_text('3 / 3')
+    page.locator('#ret-topk').focus();page.keyboard.press('Home')
+    expect(page.locator('#ret-topk-value')).to_have_text('1')
+    expect(page.locator('#ret-coverage')).to_have_text('0 / 3')
+    page.locator('#ret-angle').focus();page.keyboard.press('Home')
+    expect(page.locator('#ret-angle-value')).to_have_text('-180°')
+    assert page.locator('#ret-plot .ret-query-line').get_attribute('x2')!=point
+    page.locator('#ret-threshold').focus();page.keyboard.press('End')
+    expect(page.locator('#ret-threshold-value')).to_have_text('1.00')
+    expect(page.locator('#ret-coverage')).to_have_text('0 / 3')
+    click(page,'ret-reset')
+    expect(page.locator('#ret-coverage')).to_have_text('1 / 3')
+    expect(page.locator('#ret-candidates li')).to_have_count(5)
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+
+def retry_lab(page):
+    chapter(page,'harness')
+    expect(page.locator('#retry-ack')).to_have_text('95.7%')
+    expect(page.locator('#retry-mean')).to_have_text('1.00')
+    curve=page.locator('#retry-count-chart polyline').first.get_attribute('points')
+    page.locator('#retry-prob').focus();page.keyboard.press('End')
+    page.locator('#retry-max').focus();page.keyboard.press('End')
+    expect(page.locator('#retry-ack')).to_have_text('0.0%')
+    expect(page.locator('#retry-unknown')).to_have_text('100 个任务的回执未知')
+    expect(page.locator('#retry-mean')).to_have_text('1.00')
+    expect(page.locator('#retry-duplicates')).to_have_text('0 次额外登记')
+    page.locator('#retry-idempotent').uncheck()
+    expect(page.locator('#retry-mean')).to_have_text('10.00')
+    expect(page.locator('#retry-duplicates')).to_have_text('900 次额外登记')
+    assert page.locator('#retry-count-chart polyline').first.get_attribute('points')!=curve
+    expect(page.locator('#retry-grid .retry-trial')).to_have_count(100)
+    page.locator('#retry-prob').focus();page.keyboard.press('Home')
+    expect(page.locator('#retry-ack')).to_have_text('100.0%')
+    expect(page.locator('#retry-mean')).to_have_text('1.00')
+    click(page,'retry-reset')
+    expect(page.locator('#retry-ack')).to_have_text('95.7%')
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
 
 def mcp(page):
     chapter(page,'mcp')
@@ -246,6 +309,30 @@ def multi_agent(page):
     expect(page.locator('#ma-evidence')).to_contain_text('旧草稿')
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
 
+def schedule_lab(page):
+    chapter(page,'multi-agent')
+    expect(page.locator('#sched-serial-total')).to_have_text('10')
+    expect(page.locator('#sched-parallel-total')).to_have_text('7')
+    page.locator('#sched-coord').focus();page.keyboard.press('Home')
+    for _ in range(3):page.keyboard.press('ArrowRight')
+    expect(page.locator('#sched-difference')).to_have_text('两种方式恰好打平')
+    page.keyboard.press('ArrowRight')
+    expect(page.locator('#sched-difference')).to_contain_text('反而慢 1')
+    click(page,'sched-threshold')
+    expect(page.locator('#sched-prediction')).to_contain_text('3 单位')
+    old=page.locator('#sched-curve polyline').get_attribute('points')
+    page.locator('#sched-policy').focus();page.keyboard.press('Home')
+    page.locator('#sched-ci').focus();page.keyboard.press('End')
+    page.locator('#sched-coord').focus();page.keyboard.press('Home')
+    expect(page.locator('#sched-serial-total')).to_have_text('15')
+    expect(page.locator('#sched-parallel-total')).to_have_text('14')
+    expect(page.locator('#sched-difference')).to_contain_text('节省 1')
+    expect(page.locator('#sched-prediction')).to_contain_text('1 单位')
+    assert page.locator('#sched-curve polyline').get_attribute('points')!=old
+    click(page,'sched-reset')
+    expect(page.locator('#sched-parallel-total')).to_have_text('7')
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+
 def project_lab(page):
     chapter(page,'project-lab')
     def choose(value):
@@ -286,6 +373,8 @@ def project_lab(page):
     frozen=page.locator('#project-draft').inner_text()
     expect(page.locator('#project-approval-preview')).to_be_visible()
     expect(page.locator('#project-approval-text')).to_contain_text('CI-17')
+    expect(page.locator('#project-approval-text li')).to_have_count(2)
+    expect(page.locator('#project-approval-text pre')).to_have_count(0)
     choose('yes');click(page,'project-next');click(page,'project-next')
     expect(page.locator('#project-outcome')).to_contain_text('验收通过')
     expect(page.locator('#project-counts')).to_have_text('保存尝试 1 次 · 实际登记 1 份')
@@ -358,7 +447,7 @@ def main():
                 page.locator('#themeBtn').click()
                 expect(page.locator('html')).to_have_attribute('data-theme','dark')
                 context.set_offline(True)
-            for verify in (intro,tool_contract,memory,harness,mcp,skills,multi_agent,evaluation,recap,project_lab,advanced_navigation):
+            for verify in (intro,tool_contract,memory,retrieval,harness,retry_lab,mcp,skills,multi_agent,schedule_lab,evaluation,recap,project_lab,advanced_navigation):
                 verify(page)
                 print('PASS',verify.__name__,'mobile' if mobile else 'desktop',flush=True)
             assert not errors and not outside,(errors,outside)

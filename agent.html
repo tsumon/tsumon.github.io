@@ -14,6 +14,10 @@
 <link rel="stylesheet" href="agent-multi.css">
 <link rel="stylesheet" href="agent-project.css">
 <link rel="stylesheet" href="agent-editorial.css">
+<link rel="stylesheet" href="agent-retry.css">
+<link rel="stylesheet" href="agent-schedule.css">
+<link rel="stylesheet" href="agent-retrieval.css">
+<link rel="stylesheet" href="agent-readability.css">
 <script>
   (function () { let theme; try { theme = localStorage.getItem('theme'); } catch (_) {}
     document.documentElement.dataset.theme = theme === 'dark' ? 'dark' : 'light'; })();
@@ -93,9 +97,9 @@
     <div class="book-lab">
       <header class="book-lab-header"><h3>改一个参数，看运行框架如何处理</h3><p>试输入不同内容、错误类型或越权路径，观察真实校验与回填。只读取本地虚拟资料，不访问实际文件或网络。</p></header>
       <div class="lab-controls probe-inputs">
-        <label for="probe-tool">工具名<select id="probe-tool"><option value="search_docs">search_docs · 检索资料</option><option value="read_report">read_report · 读虚拟清单</option><option value="not_registered">未注册工具</option></select></label>
+        <label for="probe-tool">工具名<select id="probe-tool"><option value="search_docs">检索资料 · search_docs</option><option value="read_report">读虚拟清单 · read_report</option><option value="not_registered">未注册工具</option></select></label>
         <label for="probe-arg">参数内容<input id="probe-arg" type="text" maxlength="180" value="发布门禁"></label>
-        <label for="probe-type">参数类型<select id="probe-type"><option value="string">string · 字符串</option><option value="number">number · 数字</option></select></label>
+        <label for="probe-type">参数类型<select id="probe-type"><option value="string">字符串 · string</option><option value="number">数字 · number</option></select></label>
         <button type="button" class="probe-quick" id="probe-bad-path">试试越权路径 ↗</button>
       </div>
       <div class="probe-flow" id="probe-flow" aria-label="工具调用的四个真实阶段">
@@ -106,19 +110,25 @@
       </div>
       <div class="probe-action-row"><button class="lab-button is-primary" id="probe-step" type="button">校验请求</button><span>进入模型消息历史：<b id="probe-returned">0 条</b>　·　改输入即重开本次请求</span></div>
       <p class="lab-result" id="probe-status" aria-live="polite"></p>
-      <div class="probe-data"><div><label>结构化请求</label><pre class="book-code" id="probe-json"></pre></div><div><label>实际工具回执 / 校验错误</label><pre class="book-code" id="probe-receipt"></pre></div></div>
+      <div class="probe-summary" aria-label="本次请求和实际结果">
+        <div><h4>本次请求</h4><p id="probe-summary-request"></p></div>
+        <div><h4>实际回执</h4><p id="probe-summary-receipt" aria-live="polite"></p><ul id="probe-summary-results" hidden></ul></div>
+      </div>
+      <details class="code-disclosure" id="probe-raw"><summary>查看原始请求与回执</summary>
+        <div class="probe-data"><div><label>结构化请求</label><pre class="book-code" id="probe-json"></pre></div><div><label>实际工具回执 / 校验错误</label><pre class="book-code" id="probe-receipt"></pre></div></div>
+      </details>
     </div>
     <div class="book-note"><b>四个瞬间</b> 请求只是建议；校验通过表示可以执行；执行返回回执；回填之后，下一次模型请求才携带这条真实结果。不要把前三个时刻混成“模型已经知道”。</div>
-    <div class="book-technical"><h3>工具执行契约 · 极简伪代码</h3><pre>call = model(context)              # 结构化行动建议
+    <div class="book-technical"><h3>工具执行契约</h3><p>请求 → 校验 → 执行 → 回填。真实实现还需处理多个调用、错误回执、权限和超时；参数正确也不代表已获授权。</p><details class="code-disclosure" id="tool-contract-code"><summary>查看极简伪代码</summary><pre id="tool-execution-code">call = model(context)              # 结构化行动建议
 validate(call.schema, permission) # 运行框架
 receipt = tools[call.name](call.args)
-messages += tool_result(call.id, receipt)</pre><p>真实实现还需要处理多个调用、错误回执、权限边界和超时；工具结果是外部数据，不天然可信。参数正确也不意味着操作授权正确。不要把结构化输出直接当成命令执行。</p></div>
+messages += tool_result(call.id, receipt)</pre><p>工具结果是外部数据，不天然可信。不要把结构化输出直接当成命令执行。</p></details></div>
     <div class="two-col"><div><h4>只生成答案</h4><p>解释张量形状或总结用户材料时，往往不必调用外部工具。</p></div><div><h4>需要工具</h4><p>查询实时状态、写入报告或操作业务系统时，必须依据实际回执判断结果。回填不等于长期保存。</p></div></div>
     <p class="book-transition">工具可以反复调用，但每次结果怎样留给下一轮？</p>
   </section>
 
 <section id="memory" class="book-chapter">
-  <header class="chapter-header"><span class="chapter-kicker">03 / CONTEXT, STATE &amp; MEMORY</span><h2>记住，不等于每次都带上</h2><p class="book-intro">上下文是模型这一次看见的内容；状态记录任务走到哪里，记忆让所需信息再次可用。想象出门前整理行李：带得多不一定带对，带错了连关键的发布规则也可能忘掉。亲手缩小下面的“行李箱”，看看同一个问题如何得到不同的答案。</p></header>
+  <header class="chapter-header"><span class="chapter-kicker">03 / CONTEXT, STATE &amp; MEMORY</span><h2>记住，不等于每次都带上</h2><p class="book-intro">上下文是模型这一次看见的内容；状态记录任务走到哪里，记忆让所需信息再次可用。想象出门前整理行李：带得多不一定带对，带错了连关键的发布规则也可能忘掉。亲手缩小下面的“行李箱”，再<a href="#retrieval-lab">拖动查询向量</a>，看看什么证据能真正进入上下文。</p></header>
   <div class="book-lab mem-lab">
     <div class="book-lab-header"><h3>实验：把有用证据装进上下文</h3><p>模拟任务：采购服务上线前，检查什么、谁批准？调整预算和选择装包策略，观察真正进入输入的内容。</p></div>
     <div class="mem-control"><label for="mem-budget">输入预算 <output id="mem-budget-value" for="mem-budget">100</output> 单位</label><input id="mem-budget" type="range" min="55" max="220" step="5" value="100" aria-describedby="mem-estimate"><small id="mem-estimate">教学估算单位：汉字按一个单位，英文单词按一个单位，标点另计；不是真实模型 tokenizer。实际系统还须为输出、工具定义预留空间。</small></div>
@@ -138,6 +148,26 @@ messages += tool_result(call.id, receipt)</pre><p>真实实现还需要处理多
     <div class="mem-session"><h4>关闭会话之后会发生什么？</h4><p>新会话没有原线程历史，但可检索已保存的长期记忆；恢复线程则从原记录继续（此处模拟切换，不向磁盘写入）。对比这两个按钮，再切换“检索记忆”。</p><div class="lab-controls"><button type="button" class="lab-button" id="mem-new">开启新会话</button><button type="button" class="lab-button" id="mem-restore">恢复原线程</button><button type="button" class="lab-button" id="mem-store-toggle">撤回长期记忆</button></div></div>
     <details class="mem-details"><summary>深入看看：实际装包与未装入的历史</summary><div id="mem-chunks" class="mem-chunks"></div><h4>未装入的完整历史段</h4><ul id="mem-omitted"></ul><p>本实验的摘要是示范性的要点压缩，而检索使用标签匹配（不是向量模型）。事实、预算及最终回答全部由本地规则计算，无网络和模型请求。</p></details>
   </div>
+<div id="retrieval-lab" class="book-lab ret-lab">
+ <header class="book-lab-header"><h3>实验：相似，不等于相关</h3><p>还是采购发布的问题。拖动查询向量、调整召回数量和预算，看哪些资料真正进入上下文。试试重排能挽回什么、不能挽回什么。</p></header>
+ <div class="ret-controls">
+  <label for="ret-angle">查询方向 <output id="ret-angle-value" for="ret-angle"></output><input type="range" id="ret-angle" min="-180" max="180" value="0" step="1"></label>
+  <label for="ret-threshold">相似度阈值 <output id="ret-threshold-value" for="ret-threshold"></output><input type="range" id="ret-threshold" min="-1" max="1" value=".3" step=".05"></label>
+  <label for="ret-topk">Top-K <output id="ret-topk-value" for="ret-topk"></output><input type="range" id="ret-topk" min="1" max="5" value="3" step="1"></label>
+  <label for="ret-budget">上下文预算 <output id="ret-budget-value" for="ret-budget"></output><input type="range" id="ret-budget" min="55" max="220" value="105" step="5"></label>
+ </div>
+ <div class="ret-options"><label><input id="ret-rerank" type="checkbox">在已召回项中重排</label><button type="button" class="lab-button" id="ret-reset">恢复初始条件</button></div>
+ <div class="ret-outcome-stats ret-live-metrics" aria-live="polite"><div><span id="ret-summary"></span><strong id="ret-coverage"></strong><small>必要证据覆盖</small></div><div><span>实际上下文预算</span><strong id="ret-used"></strong><div class="ret-context-track"><i id="ret-contextbar"></i></div></div></div>
+ <div class="ret-viz">
+  <figure class="ret-plane"><svg id="ret-plot" viewBox="0 0 330 270" role="img" aria-label="查询向量与候选余弦相似度"></svg><figcaption><span class="ret-key ret-key-query">查询方向</span><span class="ret-key ret-key-pack">实际装入</span><span class="ret-key ret-key-miss">未装入</span></figcaption></figure>
+  <div class="ret-ranks"><h4>候选与装包顺序 <small>余弦值</small></h4><ol id="ret-candidates"></ol></div>
+ </div>
+ <div class="ret-outcome" aria-live="polite">
+  <ul id="ret-facts"></ul><p id="ret-explanation"></p>
+ </div>
+ <div class="ret-insight"><b>试试看：</b> 初始条件下打开重排，观察相同预算如何优先装入相关规则。再把 Top-K 降到 1：相关文档没有被召回时，重排无法凭空新增它。</div>
+ <details class="ret-detail"><summary>教学模型与真实系统的差异</summary><p>这里是手工构造的二维单位向量，计算真实余弦值；旋转模拟查询表征的改变，并不是真实 embedding。先做阈值和 Top-K 召回，再以 0.6 × 余弦 + 0.4 × 查询标签匹配率进行可解释的示范重排。上下文使用本章真实的 packCorpus，按文本估算单位和候选优先级逐项装入。证据覆盖来自实际装包内容，不是生产 RAG 的准确率。</p></details>
+</div>
   <div class="book-note"><b>三个概念别混淆</b><div class="mem-concepts"><div><strong>Context / 上下文</strong><p>当前请求真正发送给模型的材料。可来自系统指令、历史、临时回执或记忆检索。</p></div><div><strong>Checkpoint / 检查点</strong><p>同一个执行线程的状态快照，记录进度和已完成动作；不是跨会话自动召回的知识。</p></div><div><strong>Store / 长期库</strong><p>跨线程存储，经授权和检索后才进入上下文；保存、召回和遗忘是不同操作。</p></div></div></div>
   <div class="book-technical"><h3>预算不是越大越好</h3><p class="mem-formula">输入预算 ≥ 固定规则 + 当前问题 + 被选中的历史 / 摘要 / 记忆 + 工具定义</p><p>真实请求还受上下文窗口限制，留出输出和运行开销。这里让装包算法从输入预算中先扣除固定规则和问题，其余才有资格进入。摘要省空间但会失去细节；检索按相关性召回但可能漏掉必要证据或带入过期资料；校验结果最好保留来源。不要把旧历史当成已验证事实，也不要把计划草稿自动变成已记住的长期知识。</p></div>
   <div class="two-col"><div><h4>最近历史更合适</h4><p>短对话或局部追问；实现简单，忠实保留原话和次序。长任务要主动管理窗口。</p></div><div><h4>摘要与长期检索更合适</h4><p>长流程、跨会话复用；需要写入策略、版本与删除机制。摘要不是原文，记忆命中也不等于事实已核实。</p></div></div>
@@ -311,15 +341,15 @@ messages += tool_result(call.id, receipt)</pre><p>真实实现还需要处理多
       <div><b>Plan-and-Execute · 计划与执行</b><p>先形成可检查的计划，执行后按观察修订；适合长任务，但不能因为计划已列出就假定步骤成功。</p></div>
       <div><b>Workflow · 条件编排</b><p>图中的节点和条件事先定义，可包含模型调用、循环与重试。适合可描述的业务规则，不等同于没有 AI。</p></div>
     </div>
-    <div class="book-technical"><h3>把三种行为写成契约</h3><pre>ReAct:   next_action = choose(observed_messages)
+    <div class="book-technical"><h3>三种策略可以共存</h3><p>Workflow 的节点可以使用 ReAct；一个计划步骤也能进入子图。同任务下比较选择机制，而不是靠调用次数判断哪种更聪明。</p><details class="code-disclosure" id="decision-contract-code"><summary>查看三种行动选择的伪代码</summary><pre id="strategy-contract-code">ReAct:   next_action = choose(observed_messages)
 Plan:    plan = planner(goal); next_action = pending(plan)
          if observation changes assumptions: revise(plan)
-Flow:    next_node = defined_edges[current_node, condition(state)]</pre><p>它们可以共存：Workflow 的一个节点内部可用 ReAct，一个 Plan 步骤也能进入子图。以上实验刻意用相同任务和合成资料演示选择机制，不根据调用次数宣称某种策略总是更快或更聪明。实际模型决策由示例策略代替。</p></div>
+Flow:    next_node = defined_edges[current_node, condition(state)]</pre><p>使用相同任务、合成资料与示例策略，不是真实模型的内部决策。</p></details></div>
     <p class="book-transition">无论选择哪条路线，超时、审批和重复写入都不能只靠模型自觉。</p>
   </section>
 
 <section id="harness" class="book-chapter">
-    <header class="chapter-header"><span class="chapter-kicker">05 / HARNESS</span><h2>运行框架：写入已成功，回执却丢了</h2><p class="book-intro">假设发版清单已经登记，网络却在返回回执前中断。模型只看见超时。如果直接重试，很可能重复登记。Harness 是包围模型与工具的执行层：权限、参数校验、状态、预算、审批和恢复，应该由系统负责，而不是让模型凭记忆猜测。</p></header>
+    <header class="chapter-header"><span class="chapter-kicker">05 / HARNESS</span><h2>运行框架：写入已成功，回执却丢了</h2><p class="book-intro">假设发版清单已经登记，网络却在返回回执前中断。模型只看见超时。如果直接重试，很可能重复登记。<a href="#retry-lab">试试调节丢回执概率</a>。Harness 是包围模型与工具的执行层：权限、参数校验、状态、预算、审批和恢复，应该由系统负责，而不是让模型凭记忆猜测。</p></header>
     <div class="book-lab">
       <header class="book-lab-header"><h3>三个变量：故障、预算、幂等保护</h3><p>选故障、改预算、切幂等，再应用设置。推进到关键点，亲手审批或恢复；对照尝试次数与实际登记份数。</p></header>
       <div class="lab-controls harness-controls">
@@ -352,10 +382,42 @@ Flow:    next_node = defined_edges[current_node, condition(state)]</pre><p>它�
       <div class="harness-compare"><h4>对照组：实际执行，不预填数字</h4><div class="two-col"><div><b>幂等关闭</b><p id="harness-compare-off"></p></div><div><b>幂等开启</b><p id="harness-compare-on"></p></div></div><small id="harness-compare-note"></small></div>
       <details class="book-technical"><summary>深入看看：实际阶段、调用 ID、回执和交付记录</summary><pre id="harness-raw"></pre></details>
     </div>
-    <div class="book-technical"><h3>幂等键和请求 ID 是两回事</h3><pre>if durable_receipts.contains(action_id):
+<div class="book-lab retry-lab" id="retry-lab">
+  <header class="book-lab-header">
+    <h3>亲手调出“重试”与“重复写入”的分界</h3>
+    <p>同一个任务的每次保存都执行成功，只有回执可能丢失。拖动概率和尝试上限，两张图立即重算；关闭幂等保护，观察调用次数何时开始等于真实副作用次数。</p>
+  </header>
+  <div class="retry-controls lab-controls">
+    <label for="retry-prob">每次回执丢失概率 <strong id="retry-prob-val">35%</strong><input id="retry-prob" type="range" min="0" max="100" value="35" step="1"></label>
+    <label for="retry-max">最大尝试次数 <strong id="retry-max-val">3</strong><input id="retry-max" type="range" min="1" max="10" value="3" step="1"></label>
+    <label class="retry-switch"><input id="retry-idempotent" type="checkbox" checked> 同一业务 ID 幂等写入</label>
+    <button type="button" class="lab-button" id="retry-reset">复位</button>
+  </div>
+  <div class="retry-metrics" aria-live="polite">
+    <div><span>收到回执的概率</span><strong id="retry-ack">—</strong><small id="retry-observed"></small></div>
+    <div><span>单任务平均实际写入</span><strong id="retry-mean">—</strong><small id="retry-observed-effects"></small></div>
+  </div>
+  <div class="retry-charts">
+    <figure><figcaption>收到回执概率曲线</figcaption><svg id="retry-prob-chart" viewBox="0 0 330 210" role="img"></svg></figure>
+    <figure><figcaption>尝试次数与真实写入曲线</figcaption><svg id="retry-count-chart" viewBox="0 0 330 210" role="img"></svg></figure>
+  </div>
+  <div class="retry-legend">
+    <span><i class="retry-main-line"></i>实线：收到回执概率（左）/尝试次数（右）</span>
+    <span><i class="retry-other-line"></i>虚线：实际写入次数（右）</span>
+    <span><i class="retry-point"></i>方点：固定样本实测模拟均值</span>
+  </div>
+  <div class="retry-trials"><div><h4>100 个本地模拟任务</h4><p>每格一个任务；“?” 回执始终未知，“+” 有额外写入（同时可为未知）。</p></div><div id="retry-grid" aria-hidden="true"></div><p><strong id="retry-unknown"></strong> · <strong id="retry-duplicates"></strong></p></div>
+  <p class="lab-result" id="retry-summary" aria-live="polite"></p>
+  <details class="book-technical"><summary>为什么曲线这样走？</summary>
+    <p>假设每次回执独立地以概率 p 丢失，最多尝试 N 次。一开始一定执行一次。全部 N 次都没有回执的概率是 p<sup>N</sup>，因此收到至少一次回执的概率为 1 − p<sup>N</sup>。</p>
+    <p>第 2 次尝试的前提是第一次回执丢失，第 3 次还要求前两次丢失，依此类推。所以平均尝试次数为 1 + p + p² + … + p<sup>N−1</sup>。无幂等时每次尝试都新写一份；本例幂等时相同 ID 只产生一份。端点 p=1 也能直接用有限和计算。</p>
+    <p>方块来自固定随机种子产生的 100 个任务×10 次候选尝试。你调参数时并不更换样本，便于对照。这是假设明确的本地模拟，而非真实网络故障率、线上 SLA 或模型性能测量。实际系统中回执丢失可能和执行失败同时发生，需要查证最终状态。</p>
+  </details>
+</div>
+    <div class="book-technical"><h3>幂等键和请求 ID 是两回事</h3><p>不同工具调用各有请求 ID；同一个业务动作重试时保持业务操作 ID 不变，才能识别重复动作。</p><details class="code-disclosure" id="harness-contract-code"><summary>查看幂等执行伪代码及工程边界</summary><pre id="idempotency-code">if durable_receipts.contains(action_id):
     return durable_receipts[action_id]
 receipt = guarded_execute(action)
-persist(action_id, receipt)</pre><p>不同工具调用拥有不同 call_id，用于消息回填；同一个业务行动的重试应携带稳定 action_id。真实系统还需把幂等状态和副作用做原子提交、可验证的恢复或补偿。单靠客户端查内存不能保证外部系统 exactly-once。本课用本地原子虚拟存储演示条件性的去重效果。</p></div>
+persist(action_id, receipt)</pre><p>真实系统还需把幂等状态和副作用做原子提交、可验证的恢复或补偿。单靠客户端查内存不能保证外部系统 exactly-once。本课用本地原子虚拟存储演示条件性的去重效果。</p></details></div>
     <div class="two-col"><div><h4>检查点</h4><p>保存一个线程的状态、待执行节点、已有消息与恢复进度。真实 LangGraph interrupt 恢复时重新进入对应节点，而不是回到中断的代码行；写入要考虑重入。</p></div><div><h4>预算和人类确认</h4><p>预算耗尽意味着停止，不是任务成功。审批授权应当针对具体行动；用户拒绝以及超时都应有真实结果回填。</p></div></div>
     <p class="book-note"><b>完整的运行工作台</b> 想逐个查看所有模型调用、Schema、流转和检查点，<a href="agent-workbench.html#lab">打开深入实验</a>。本章刻意集中在关键故障窗口。</p>
     <p class="book-transition">现在运行机制已经清楚。如果要接入另一套工具系统，怎样统一连接方式？</p>
@@ -499,7 +561,7 @@ persist(action_id, receipt)</pre><p>不同工具调用拥有不同 call_id，用
 </section>
 
 <section id="multi-agent" class="book-chapter">
-  <header class="chapter-header"><span class="chapter-kicker">08 / MULTI-AGENT</span><h2>一个 Agent 不够，怎么分工才有用？</h2><p class="book-intro">一位工程师逐项检查发布规则和 CI，当然可以完成任务。让两个独立的 Worker 同时查资料，可能更快，但如何避免把互相矛盾的结论合成一个错误答案？这一章让你亲手控制分工、合流与审核。</p></header>
+  <header class="chapter-header"><span class="chapter-kicker">08 / MULTI-AGENT</span><h2>一个 Agent 不够，怎么分工才有用？</h2><p class="book-intro">一位工程师逐项检查发布规则和 CI，当然可以完成任务。让两个独立的 Worker 同时查资料，可能更快，但如何避免把互相矛盾的结论合成一个错误答案？这一章让你亲手控制分工、合流与审核，还能<a href="#schedule-lab">拖动耗时找出并行临界点</a>。</p></header>
   <div class="book-lab ma-lab"><div class="book-lab-header"><h3>实验：三类角色协作，准备发布清单</h3><p>同一张工单，规则 Worker 读发布标准，CI Worker 查当前测试，审核 Agent 必须等两份证据才能生成草案。</p></div>
     <div class="ma-controls lab-controls"><label for="ma-mode">调度方式 <select id="ma-mode"><option value="parallel">并行分派</option><option value="serial">串行分派</option></select></label><label for="ma-fault">挑战场景 <select id="ma-fault"><option value="none">正常</option><option value="failure">CI Worker 超时</option><option value="conflict">两个 Worker 同键冲突</option></select></label></div>
     <div class="lab-controls ma-actions"><button class="lab-button is-primary" type="button" id="ma-step">下一步</button><button class="lab-button" type="button" id="ma-run">运行至停止点</button><button class="lab-button" type="button" id="ma-reset">重置</button><button class="lab-button is-primary" type="button" id="ma-retry" hidden>原任务重派</button><button class="lab-button is-primary" type="button" id="ma-arb" hidden>依据当前 CI 仲裁</button><button class="lab-button" type="button" id="ma-arb-ignore" hidden>采用最后一个结果</button></div>
@@ -515,6 +577,12 @@ persist(action_id, receipt)</pre><p>不同工具调用拥有不同 call_id，用
     <div class="lab-result ma-result" aria-live="polite"><b>审核结果</b><p id="ma-result"></p><small id="ma-why"></small></div>
     <details class="ma-details"><summary>深入看看：独立输入、最小交接与执行事件</summary><p>两个 Worker 各自只收到任务与数据来源，输出只保留事实和出处。审核 Agent 需要证据，不需要两个 Agent 的完整聊天记录。</p><div class="ma-access"><h4>检查交接边界</h4><p>尝试让指定 Worker 读取另一方证据或规划者私有备注；没有分派或确认回执也不会提前看到数据。</p><div class="ma-controls lab-controls"><label for="ma-read-worker">角色 <select id="ma-read-worker"><option value="policy">规则 Worker</option><option value="ci">CI Worker</option></select></label><label for="ma-read-field">请求字段 <select id="ma-read-field"><option value="repo">项目名</option><option value="required">发布规则</option><option value="tests">当前 CI 结果</option><option value="private">规划者私有备注</option></select></label><button class="lab-button" type="button" id="ma-read">检查可见性</button></div><p id="ma-read-result" aria-live="polite"></p></div><div id="ma-evidence"></div><h4>最近执行事件</h4><ol id="ma-events"></ol></details>
   </div>
+<div class="book-lab sched-lab" id="schedule-lab"><header class="book-lab-header"><h3>第二个实验：并行越多，真的越快？</h3><p>亲手改变两个独立 Worker 的耗时以及并行分工产生的额外协调开销。图表实时执行上方同一调度引擎，对照两种方案的实际模拟时间。这里不是实测模型速度。</p></header>
+<div class="sched-layout"><div class="sched-controls"><label for="sched-policy">规则 Worker 耗时 <output id="sched-policy-value">3</output><input id="sched-policy" type="range" min="1" max="12" step="1" value="3"></label><label for="sched-ci">CI Worker 耗时 <output id="sched-ci-value">5</output><input id="sched-ci" type="range" min="1" max="12" step="1" value="5"></label><label for="sched-coord">并行额外协调开销 <output id="sched-coord-value">0</output><input id="sched-coord" type="range" min="0" max="12" step="1" value="0"></label><button id="sched-reset" class="lab-button" type="button">复位变量</button></div>
+<div class="sched-visual"><div class="sched-totals"><div><span>串行总时间</span><b id="sched-serial-total"></b></div><div><span>并行总时间</span><b id="sched-parallel-total"></b></div><p id="sched-difference" aria-live="polite"></p></div><div id="sched-gantt" class="sched-gantt"></div><div class="sched-scale" id="sched-scale"></div><p class="sched-caption">只画 Worker 与额外协调时段，两种方案均包含固定规划和审核各 1 个时间单位。</p></div></div>
+<div class="sched-graph"><h4>节省时间随协调开销的变化</h4><svg id="sched-curve" role="img" viewBox="0 0 560 190" width="560" height="190"></svg><p class="sched-caption">横轴：协调时间；纵轴：串行耗时减并行耗时。水平线以上并行更快，以下反而更慢；高亮圆点为当前设置。</p></div>
+<div class="book-note sched-challenge"><p id="sched-prediction" aria-live="polite"></p><button id="sched-threshold" type="button" class="lab-button" aria-pressed="false">揭晓并行临界点</button></div>
+</div>
   <div class="book-note"><b>先预测，再验证</b> 在正常分派时记录串行和并行最终时间；接着让 CI Worker 超时，观察系统为何必须等待重派。最后尝试同键冲突：最后返回值不一定正确，把冲突保留下来，经来源校验才能仲裁。</div>
   <div class="book-technical"><h3>多 Agent 不是多几个模型就结束</h3><p>规划层确定任务依赖图，Worker 在有限的上下文里执行，合流层需要显式的 State 更新约定。独立任务可并行，依赖任务需要排序。同一个状态键发生争议时，应设计可解释的 reducer、来源优先级或人工复核，而不是依赖最后写入。Worker 超时时没有成功证据，重派读任务和安全地重试写任务还需不同约束。</p><p class="ma-formula">串行示例 = 规划 + 规则 + CI + 审核；并行示例 = 规划 + max(规则, CI) + 审核</p><p>这是本实验两个互不依赖的读任务所用公式；真实运行还受调度、模型限流、网络、合流与重试开销影响。审核者不天然可信，关键事实仍要引用可查证的来源。本章采用 Supervisor/Worker：协调者分派子任务并收回证据，仍持有全局控制权。真正的 handoff 则转移对话或下一步控制权给另一个 Agent，不是每次子任务调用都属于 handoff。</p></div>
   <div class="two-col"><div><h4>适合拆成多 Agent</h4><p>互相独立的研究、审阅、证据收集或不同工具/权限的执行子任务。分工有清楚的输入输出、能够核验交付物。</p></div><div><h4>一个 Agent 仍然更好</h4><p>短任务、依赖紧密的连续动作、共享上下文占比很高的任务。过度拆分会增加通讯、协调和上下文压缩成本。</p></div></div>
@@ -576,7 +644,7 @@ persist(action_id, receipt)</pre><p>不同工具调用拥有不同 call_id，用
       <li data-project-stage="harness"><span>05</span><strong>Harness</strong><small>审批验收</small></li>
     </ol>
     <div class="project-focus">
-      <div><span id="project-current" class="project-kicker"></span><h4 id="project-title"></h4><p id="project-hint"></p><div id="project-approval-preview" class="project-approval-preview" hidden><strong>此次等待批准的草案</strong><pre id="project-approval-text"></pre></div></div>
+      <div><span id="project-current" class="project-kicker"></span><h4 id="project-title"></h4><p id="project-hint"></p><div id="project-approval-preview" class="project-approval-preview" hidden><strong>此次等待批准的草案</strong><div id="project-approval-text" class="project-approval-text" aria-label="实际待批准内容与来源"></div></div></div>
       <div class="project-action">
         <label id="project-choice-wrap" for="project-choice">本步选择<select id="project-choice"></select></label>
         <button class="lab-button is-primary" id="project-next" type="button">确认并执行</button>
@@ -603,12 +671,16 @@ persist(action_id, receipt)</pre><p>不同工具调用拥有不同 call_id，用
 <script src="agent-journey-view.js"></script>
 <script src="agent-foundations.js"></script>
 <script src="agent-memory.js"></script>
+<script src="agent-retrieval.js"></script>
 <script src="agent-mcp.js"></script>
 <script src="agent-skills.js"></script>
 <script src="agent-multi.js"></script>
+<script src="agent-schedule.js"></script>
+<script src="agent-retry.js"></script>
 <script src="agent-project.js"></script>
 <script src="agent-intro.js"></script>
 <script src="agent-eval.js"></script>
 <script src="agent-book-nav.js"></script>
+<script src="agent-readability.js"></script>
 </body>
 </html>

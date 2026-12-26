@@ -91,6 +91,18 @@
     const s=toolState,phase=s.phase;
     $('probe-json').textContent=JSON.stringify(s.call,null,2);
     $('probe-receipt').textContent=s.receipt?JSON.stringify(s.receipt,null,2):'暂无工具回执';
+    const toolLabels={search_docs:'检索资料',read_report:'读取虚拟清单',not_registered:'未注册工具'};
+    const [argName,argValue]=Object.entries(s.call.args)[0];
+    $('probe-summary-request').textContent=toolLabels[s.call.name]+' · '+(argName==='path'?'路径':'查询')+'：'+String(argValue??'无效数值')+'（'+($('probe-type').value==='number'?'数字':'字符串')+'）';
+    const summary=$('probe-summary-receipt'),items=$('probe-summary-results');items.replaceChildren();
+    summary.classList.toggle('is-fault',Boolean(s.receipt&&!s.receipt.ok));
+    if(!s.receipt)summary.textContent='工具尚未执行';
+    else if(!s.receipt.ok)summary.textContent='拒绝执行：'+s.receipt.message;
+    else if(s.receipt.matches){
+      summary.textContent='实际检索到 '+s.receipt.matches.length+' 份资料'+(s.receipt.matches.length?'：':'。');
+      for(const doc of s.receipt.matches){const li=document.createElement('li');li.textContent=doc.title+'（'+doc.id+'）：'+doc.text;items.append(li);}
+    }else summary.textContent=s.receipt.text||'工具已执行';
+    items.hidden=!items.children.length;
     $('probe-returned').textContent=s.messages.filter(m=>m.role==='tool').length+' 条';
     const statements={
       proposed:'请求已经产生。还没有校验，更没有运行工具。',

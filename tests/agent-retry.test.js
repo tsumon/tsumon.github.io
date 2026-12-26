@@ -1,0 +1,11 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),r=require('../agent-retry.js');
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-10);
+test('closed form for 50% loss and 3 attempts',()=>{const x=r.theory(.5,3,false);near(x.received,.875);near(x.attempts,1.75);near(x.effects,1.75);near(x.duplicates,.75);});
+test('p=0 always succeeds once, p=1 remains unknown but writes on each attempt',()=>{let x=r.theory(0,10,false);assert.equal(x.received,1);assert.equal(x.effects,1);x=r.theory(1,10,false);assert.equal(x.unknown,1);assert.equal(x.attempts,10);assert.equal(x.effects,10);});
+test('stable business id preserves a single effect independent of loss, not the response',()=>{const x=r.theory(1,5,true);assert.equal(x.effects,1);assert.equal(x.attempts,5);assert.equal(x.received,0);});
+test('same seeded trials exactly reproduce sample; idempotence changes only effect totals',()=>{const draws=r.makeSamples(100,42);assert.deepEqual(draws,r.makeSamples(100,42));const a=r.run(.45,4,true,draws),b=r.run(.45,4,false,draws);assert.equal(a.unknown,b.unknown);assert.equal(a.attempts,b.attempts);assert.equal(a.effects,100);assert.equal(b.effects,b.attempts);});
+test('fixed draws check exact stopped first-success sequence',()=>{const s=[[.3,.9,0,0,0,0,0,0,0,0],[.2,.2,.2,0,0,0,0,0,0,0]];const a=r.run(.5,3,false,s);assert.equal(a.acknowledged,1);assert.equal(a.unknown,1);assert.equal(a.attempts,5);assert.equal(a.effects,5);assert.equal(a.duplicates,3);});
+test('fixed samples maintain monotonicity with budget and probability',()=>{let a=r.run(.5,2,true),b=r.run(.5,4,true),c=r.run(.75,4,true);assert.ok(b.unknown<=a.unknown);assert.ok(c.unknown>=b.unknown);assert.ok(c.attempts>=b.attempts);assert.equal(b.effects,c.effects);});
+test('fixed seed approximates analytic model without using theoretical values to generate samples',()=>{const a=r.run(.6,4,false,r.makeSamples(10000,123));let b=r.theory(.6,4,false);assert.ok(Math.abs(a.acknowledged/a.total-b.received)<.03);assert.ok(Math.abs(a.effects/a.total-b.effects)<.05);});
+test('curve includes endpoints and validates bounds',()=>{const p=r.curve(3,false);assert.equal(p.length,101);assert.equal(p[0].effects,1);assert.equal(p[100].effects,3);assert.throws(()=>r.theory(-1,3,true));assert.throws(()=>r.run(.5,0,true));});
