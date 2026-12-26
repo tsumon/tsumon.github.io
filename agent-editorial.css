@@ -1,0 +1,328 @@
+/* Fourth volume, editorial pass. Match the mature model/engineering volumes:
+ * warm paper, reading rail, readable column and a separate experiment caption.
+ * No change to behavior, DOM structure, state classes or chapter order. */
+:root {
+  --paper:#fdfbf7;
+  --ink:#3a332c;
+  --muted:#71655b;
+  --line:#eae2d5;
+  --pine:#963f29;
+  --pine-pale:#f4e7dc;
+  --path:#cab8a5;
+  --symbol:#f2e4d8;
+  --white:#fff;
+  --fault:#953b46;
+  --fault-pale:#fbe9e7;
+  --edit-head:#f7f1e7;
+  --edit-soft-line:#f2ebe1;
+  --edit-on:#fff8f0;
+  --edit-shadow:0 12px 38px -22px rgba(113,68,37,.19);
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
+}
+:root[data-theme="dark"]{
+  --paper:#18140f;
+  --ink:#f5ece2;
+  --muted:#c5b6a8;
+  --line:#42372c;
+  --pine:#e2a36e;
+  --pine-pale:#3a2b21;
+  --path:#76604c;
+  --symbol:#443328;
+  --white:#262018;
+  --fault:#f2a3a9;
+  --fault-pale:#442a2c;
+  --edit-head:#2d251d;
+  --edit-soft-line:#392f26;
+  --edit-on:#211409;
+  --edit-shadow:0 12px 30px -20px rgba(0,0,0,.44);
+}
+/* First-level navigation same rhythm as the original three volumes. */
+html{scroll-padding-top:110px;}
+body{font-size:16px;line-height:1.75;}
+.bookbar{
+  padding:0 23px;height:64px;
+  background:color-mix(in srgb,var(--paper) 92%,transparent);
+  border-bottom:1px solid var(--edit-soft-line);
+  -webkit-backdrop-filter:blur(14px) saturate(145%);backdrop-filter:blur(14px) saturate(145%);
+}
+.bookbar .brand i{width:20px;height:20px;border-radius:10px;background:linear-gradient(140deg,#9c4a2f,#c7864a);}
+.bookbar nav{gap:8px;}
+.bookbar nav a{padding:7px 15px;border-radius:999px;font-size:13.5px;transition:background .15s,color .15s;}
+.bookbar nav a:hover{background:var(--edit-head);color:var(--ink);text-decoration:none;}
+.bookbar nav a[aria-current="page"]{background:var(--pine);color:var(--edit-on);font-weight:650;}
+.bookbar .theme{border-radius:999px;border:1px solid var(--line);background:var(--white);width:36px;height:36px;margin-left:9px;}
+.bookbar .theme svg{width:16px;height:16px;}
+.book-chapter-nav{top:64px;background:var(--paper);border-bottom:1px solid var(--line);}
+.book-chapter-nav a{font-size:13px;font-weight:500;color:var(--muted);}
+.book-chapter-nav a b{font-size:11px;color:var(--pine);}
+.book-chapter-nav a[aria-current="location"]{color:var(--pine);font-weight:650;}
+@media(min-width:1040px){
+  html{scroll-padding-top:82px;}
+  .book-chapter-nav{position:fixed;inset:64px auto 0 0;width:216px;border-right:1px solid var(--edit-soft-line);border-bottom:0;z-index:9;backdrop-filter:none;overflow:auto;}
+  .book-chapter-nav nav{width:100%;min-height:0;max-width:none;padding:28px 0 28px 12px;gap:0;display:flex;flex-direction:column;align-items:stretch;overflow:visible;}
+  .book-chapter-nav nav::before{content:"AGENT 工程";display:block;margin:0 10px 14px;font:600 10px/1.6 var(--mono);letter-spacing:.10em;color:var(--muted);}
+  .book-chapter-nav a{padding:8px 15px 8px 12px;margin:1px 0;border-left:2px solid transparent;border-bottom:0;line-height:1.65;display:flex;align-items:baseline;white-space:normal;gap:9px;}
+  .book-chapter-nav a:hover{color:var(--pine);background:var(--edit-head);text-decoration:none;}
+  .book-chapter-nav a[aria-current="location"]{border-left-color:var(--pine);border-bottom:0;background:color-mix(in srgb,var(--pine-pale) 45%,var(--paper));}
+  .book-chapter-nav a b{flex:0 0 17px;margin:0;color:inherit;}
+  #agent-book,body>footer{margin-left:216px;}
+  body>footer{margin-right:auto;max-width:none;padding-left:max(28px,calc((100vw - 216px - 860px)/2));padding-right:32px;}
+}
+@media(min-width:1040px) and (max-width:1180px){
+  .book-chapter-nav{width:190px;}
+  #agent-book,body>footer{margin-left:190px;}
+}
+/* The content stays in a reading column. Reserve visual bandwidth for the
+ * diagrams rather than oversized headline rows and giant surrounded panels. */
+#agent-book .book-home{width:min(100%,940px);max-width:none;padding:43px 38px 21px;}
+#agent-book .book-home-top{grid-template-columns:minmax(0,1.06fr) minmax(0,1fr);gap:32px;}
+#agent-book .book-home-eyebrow{margin:0 0 9px;font-size:11px;}
+#agent-book .book-home h1{font:700 clamp(36px,4.4vw,58px)/1.24 var(--sans);letter-spacing:-.035em;margin:0 0 13px;}
+#agent-book .book-home h1 em{color:var(--pine);}
+#agent-book .book-home .home-lead{max-width:40ch;margin:0 0 17px;font-size:15px;color:var(--ink);line-height:1.8;}
+#agent-book .home-actions a:first-child{background:var(--pine);color:var(--edit-on);border:1px solid var(--pine);padding:10px 16px;border-radius:999px;}
+#agent-book .home-actions a:first-child:hover{filter:brightness(.95);}
+#agent-book .home-meta{margin-top:12px;}
+#agent-book .book-architecture{border:0;border-top:2px solid var(--pine);border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:13px 0 14px;}
+#agent-book .arch-box{border:none;border-bottom:1px solid var(--line);background:transparent;border-radius:0;padding:9px 3px;}
+#agent-book .arch-box.arch-decision{border-radius:9px;background:var(--pine-pale);border:1px solid color-mix(in srgb,var(--pine) 48%,var(--line));}
+#agent-book .arch-harness{border:0;border-radius:9px;background:var(--pine-pale);padding:11px 7px;}
+#agent-book .book-roadmap{margin:22px 0 6px;grid-template-columns:repeat(6,minmax(0,1fr));}
+#agent-book .book-roadmap a{padding:11px 8px;}
+#agent-book .book-roadmap b{font-size:12.8px;line-height:1.45;}
+#agent-book .book-advanced-route{margin:10px 0;gap:12px;}
+#agent-book .book-advanced-route a{border-top:1px solid var(--line);padding:11px 6px;}
+#agent-book .book-chapter{width:min(100%,940px);max-width:none;padding:35px 38px 33px;}
+#agent-book .book-chapter + .book-chapter{border-top:1px solid var(--line);}
+#agent-book .chapter-header{max-width:76ch;margin:0 0 19px;}
+#agent-book .chapter-kicker{font:650 11px/1.5 var(--mono);letter-spacing:.09em;color:var(--pine);margin:0 0 7px;}
+#agent-book .chapter-header h2{font:700 clamp(27px,3.5vw,40px)/1.25 var(--sans);letter-spacing:-.025em;margin:0 0 12px;}
+#agent-book .book-intro{font:16px/1.8 var(--sans);max-width:64ch;color:var(--ink);margin:0;}
+#agent-book > .book-chapter > .book-intro{margin:-6px 0 19px;}
+/* Experiment caption and actual controls visually separated just as in
+ * model CH04, CH06 and engineering CH02. Avoid 3–4 nested cards. */
+#agent-book .book-lab{padding:22px 23px;margin:21px 0 24px;background:var(--white);border:1px solid var(--line);border-radius:18px;box-shadow:var(--edit-shadow);}
+#agent-book .book-lab>.book-lab-header{padding:17px 23px 15px;background:var(--edit-head);border-bottom:1px solid var(--edit-soft-line);margin:-22px -23px 17px;border-radius:17px 17px 0 0;}
+#agent-book .book-lab-header h3{font:650 18.5px/1.42 var(--sans);color:var(--ink);margin:0 0 5px;}
+#agent-book .book-lab-header p{font:13.5px/1.6 var(--sans);color:var(--muted);margin:0;max-width:79ch;}
+#agent-book .lab-controls{margin:10px 0;gap:8px 12px;}
+#agent-book .lab-controls label{font-size:12px;color:var(--muted);}
+#agent-book .lab-controls select,#agent-book .lab-controls input:not([type=checkbox]):not([type=range]){background:var(--paper);border-color:var(--line);min-height:40px;}
+#agent-book .lab-button{min-height:40px;padding:9px 15px;border-radius:8px;background:var(--paper);}
+#agent-book .lab-button.is-primary{background:var(--pine);border-color:var(--pine);color:var(--edit-on);}
+#agent-book .lab-button.is-primary:hover:not(:disabled){color:var(--edit-on);filter:brightness(.95);}
+#agent-book .lab-result,#agent-book #multi-agent .ma-result,#agent-book #project-lab .project-focus .project-status{border-radius:0 7px 7px 0;border-left:3px solid var(--pine);background:var(--pine-pale);color:var(--ink);}
+#agent-book .lab-result.is-fault,#agent-book #multi-agent .ma-result.is-fault{border-left-color:var(--fault);background:var(--fault-pale);color:var(--fault);}
+#agent-book .book-note{margin:25px 0;padding:2px 0 2px 18px;background:none;border:0;border-left:2px solid var(--pine);border-radius:0;color:var(--ink);font:14.5px/1.8 var(--sans);}
+#agent-book .book-note>b,#agent-book .book-note>strong{display:block;color:var(--pine);font:650 13px/1.5 var(--sans);margin:0 0 5px;}
+#agent-book .book-technical{padding:3px 0 4px 18px;margin:27px 0;border:0;border-left:2px solid var(--line);border-radius:0;background:none;color:var(--muted);font:14px/1.8 var(--sans);}
+#agent-book .book-technical h3{font:650 15px/1.6 var(--sans);color:var(--ink);margin:0 0 7px;}
+#agent-book .book-technical pre,#agent-book .book-code{background:var(--paper);border:1px solid var(--edit-soft-line);color:var(--ink);border-radius:8px;padding:10px 12px;font-size:12.5px;}
+#agent-book .two-col{gap:22px;margin:21px 0;}
+#agent-book .two-col>div{border-top:1px solid var(--line);padding-top:11px;}
+#agent-book .two-col h4{font-size:15px;}
+#agent-book .two-col p{font-size:14px;}
+#agent-book .book-transition{margin:24px 0 0;padding:11px 0;text-align:left;border-top:1px dashed var(--line);max-width:none;font:650 14px/1.65 var(--sans);color:var(--pine);}
+#agent-book .book-chapter:last-of-type{padding-bottom:34px;}
+/* Decision experiment has a headline inside the lesson. Use one-sized title,
+ * a distinct demo header and one main picture. Do not hide any controls. */
+#agent-book #decisions{padding-top:33px;}
+#agent-book #decisions .decisions-heading{display:flex;margin-bottom:12px;gap:10px;align-items:baseline;}
+#agent-book #decisions .decisions-heading h2{font:650 15.5px/1.65 var(--sans);margin:0;}
+#agent-book .book-chapter .lesson{box-shadow:var(--edit-shadow);background:var(--white);border:1px solid var(--line);border-radius:18px;width:100%;padding:0 0 15px;margin-top:12px;justify-content:start;}
+#agent-book .book-chapter .lesson-header{background:var(--edit-head);border-bottom:1px solid var(--edit-soft-line);border-radius:17px 17px 0 0;padding:14px 17px 11px;}
+#agent-book .book-chapter .lesson-header h1{font:700 clamp(24px,3.2vw,37px)/1.3 var(--sans);letter-spacing:-.035em;}
+#agent-book .book-chapter .lesson-question{font-size:13.5px;margin-top:7px;}
+#agent-book .book-chapter .lesson .mode-tabs{margin-top:13px;width:min(calc(100% - 32px),710px);}
+#agent-book .book-chapter .lesson .story{min-height:70px;}
+#agent-book .book-chapter .lesson .story h2{font:700 clamp(18px,2vw,25px)/1.4 var(--sans);}
+#agent-book .book-chapter .lesson .story p{font-size:14px;line-height:1.55;}
+#agent-book .book-chapter .lesson .diagram{margin-top:16px;margin-bottom:5px;}
+#agent-book .book-chapter .lesson .round-caption{margin-top:8px;}
+#agent-book .strategy-table{gap:13px;}
+/* Tool/Harness flow: retain meaning of status, but reduce framing. */
+#agent-book .probe-flow,#agent-book .harness-flow{margin:16px 0;}
+#agent-book .probe-node i,#agent-book .harness-node i{background:var(--white);border-color:var(--line);}
+#agent-book .probe-node.is-current i,#agent-book .harness-node.is-current i{background:var(--pine-pale);border-color:var(--pine);}
+#agent-book .harness-event-strip li{background:none;border:0;border-left:2px solid var(--line);border-radius:0;}
+#agent-book .probe-data pre{max-height:125px;}
+/* Skills, memory, multi-agent and project: preserve individual diagrams.
+ * Remove extra-frame effect, avoid identical full-width status panels. */
+#agent-book #skills .skill-folder{background:var(--white);}
+#agent-book #skills .skill-choice{background:var(--white);border:0;border-bottom:1px solid var(--line);border-radius:0;}
+#agent-book #skills .skill-choice[aria-pressed="true"]{background:var(--pine-pale);border-left:2px solid var(--pine);border-radius:0 6px 6px 0;}
+#agent-book #skills .skill-layer{background:var(--white);}
+#agent-book #skills .skill-layer[data-ready="true"]{background:var(--pine-pale);}
+#agent-book #multi-agent .ma-board{max-width:590px;margin:13px auto;}
+#agent-book #multi-agent .ma-node{min-height:70px;max-width:250px;padding:9px 12px;gap:2px;background:var(--white);border-radius:9px;border-color:var(--line);}
+#agent-book #multi-agent .ma-node[data-status="running"],#agent-book #multi-agent .ma-node[data-status="done"],#agent-book #multi-agent .ma-node[data-status="已完成"],#agent-book #multi-agent .ma-node[data-status="已分派"],#agent-book #multi-agent .ma-node[data-status="分解任务"],#agent-book #multi-agent .ma-node[data-status="审核中"]{border-color:var(--pine);background:var(--pine-pale);}
+#agent-book #multi-agent .ma-node[data-status="failed"],#agent-book #multi-agent .ma-node[data-status="冲突"]{border-color:var(--fault);background:var(--fault-pale);}
+#agent-book #multi-agent .ma-branch,#agent-book #multi-agent .ma-branch svg{height:24px;}
+#agent-book #multi-agent .ma-timing{margin:15px 0;}
+#agent-book #multi-agent .ma-evidence-card{border:none;border-left:2px solid var(--line);padding:5px 9px;border-radius:0;}
+#agent-book #project-lab .project-map{margin:17px 0;border-bottom:1px solid var(--line);padding-bottom:10px;}
+#agent-book #project-lab .project-map li{padding:6px 2px;outline:none;background:none;border-radius:0;gap:5px;}
+#agent-book #project-lab .project-map li span{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--edit-head);color:var(--muted);font:650 11px/1 var(--mono);}
+#agent-book #project-lab .project-map li:not(:last-child)::after{top:15px;}
+#agent-book #project-lab .project-map li.project-active span{background:var(--pine);color:var(--edit-on);}
+#agent-book #project-lab .project-map li.project-active strong{color:var(--pine);}
+#agent-book #project-lab .project-map li.project-past span{background:var(--pine-pale);color:var(--pine);}
+#agent-book #project-lab .project-map li.project-past span::before{content:none;}
+#agent-book #project-lab .project-map li.project-fault span{background:var(--fault-pale);color:var(--fault);border:1px solid var(--fault);}
+#agent-book #project-lab .project-map li.project-fault strong{color:var(--fault);}
+#agent-book #project-lab .project-map li.project-fault span::before{content:none;}
+#agent-book #project-lab .project-focus{border-top:0;padding-top:0;}
+#agent-book #project-lab .project-sheet{border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 0;margin-top:14px;}
+#agent-book #project-lab .project-sheet h4{font-size:13px;}
+#agent-book #project-lab pre{background:var(--paper);border-color:var(--edit-soft-line);}
+/* Mobile: preserve functional controls and all state, but not a 2-row
+ * desktop-like navigational wall. Main content has 15px page gutters. */
+@media(max-width:650px){
+  html{scroll-padding-top:95px;}
+  .bookbar{height:55px;padding:0 14px;}
+  .bookbar .brand{font-size:13.5px;gap:6px;}
+  .bookbar .brand i{width:16px;height:16px;border-radius:8px;}
+  .bookbar nav{gap:2px;}
+  .bookbar nav a{padding:6px 8px;font-size:12px;}
+  .bookbar .theme{width:29px;height:29px;margin-left:3px;}
+  .book-chapter-nav{top:55px;}
+  .book-chapter-nav nav{padding:0 14px;gap:15px;min-height:39px;}
+  .book-chapter-nav a{font-size:11px;padding:9px 0 7px;}
+  .book-chapter-nav a b{font-size:10px;margin-right:3px;}
+  #agent-book .book-home{width:100%;padding:24px 16px 17px;}
+  #agent-book .book-home-top{grid-template-columns:1fr;gap:18px;}
+  #agent-book .book-home h1{font-size:36px;margin-bottom:9px;}
+  #agent-book .book-home .home-lead{font-size:14.5px;margin-bottom:12px;}
+  #agent-book .home-actions a:first-child{min-height:44px;padding:10px 14px;}
+  #agent-book .book-roadmap{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:16px;}
+  #agent-book .book-roadmap a{padding:9px 5px;}
+  #agent-book .book-roadmap b{font-size:12px;}
+  #agent-book .book-advanced-route a{padding:8px 1px;}
+  #agent-book .book-advanced-route{gap:0;margin:5px 0 0;}
+  #agent-book .book-chapter{width:100%;padding:24px 15px 26px;}
+  #agent-book .chapter-header{margin:0 0 13px;}
+  #agent-book .chapter-kicker{font-size:10.5px;margin-bottom:5px;}
+  #agent-book .chapter-header h2{font-size:26px;line-height:1.3;margin-bottom:8px;}
+  #agent-book .book-intro{font:14.5px/1.68 var(--sans);}
+  #agent-book>.book-chapter>.book-intro{margin:-3px 0 14px;}
+  #agent-book .book-lab{padding:13px 12px;margin:14px 0 18px;border-radius:14px;}
+  #agent-book .book-lab>.book-lab-header{margin:-13px -12px 13px;padding:12px 12px 11px;border-radius:13px 13px 0 0;}
+  #agent-book .book-lab-header h3{font-size:16px;margin-bottom:3px;}
+  #agent-book .book-lab-header p{font-size:12.5px;}
+  #agent-book .lab-controls{gap:8px;margin:8px 0;}
+  #agent-book .lab-controls label{font-size:11px;}
+  #agent-book .lab-controls select,#agent-book .lab-controls input:not([type=checkbox]):not([type=range]){min-height:42px;padding:7px 8px;font-size:13px;}
+  #agent-book .lab-button{padding:8px 11px;min-height:44px;font-size:12.8px;}
+  #agent-book .book-note{font-size:13.5px;padding:2px 0 2px 14px;margin:20px 0;}
+  #agent-book .book-technical{font-size:13px;padding-left:13px;margin:20px 0;}
+  #agent-book .two-col{gap:14px;margin:15px 0;}
+  #agent-book .two-col h4{font-size:13.5px;}
+  #agent-book .two-col p{font-size:12.5px;}
+  #agent-book .book-transition{font-size:13px;margin-top:18px;}
+  #agent-book #decisions{padding-top:20px;}
+  #agent-book #decisions .decisions-heading h2{font-size:13px;}
+  #agent-book .book-chapter .lesson-header{padding:10px 12px 8px;border-radius:13px 13px 0 0;}
+  #agent-book .book-chapter .lesson-header h1{font-size:26px;}
+  #agent-book .book-chapter .lesson-question{font-size:12px;}
+  #agent-book .book-chapter .lesson{border-radius:14px;}
+  #agent-book .book-chapter .lesson .mode-tabs{margin-top:9px;width:calc(100% - 16px);}
+  #agent-book .book-chapter .lesson .story{min-height:65px;}
+  #agent-book .book-chapter .lesson .story p{font-size:12.5px;}
+  #agent-book .book-chapter .lesson .diagram{margin-top:8px;}
+  #agent-book .probe-flow,#agent-book .harness-flow{margin:13px 0;}
+  #agent-book #multi-agent .ma-board{margin:11px auto;}
+  #agent-book #multi-agent .ma-node{min-height:62px;padding:8px 6px;}
+  #agent-book #multi-agent .ma-branch,#agent-book #multi-agent .ma-branch svg{height:20px;}
+  #agent-book #project-lab .project-map{margin:10px 0 11px;padding-bottom:8px;}
+  #agent-book #project-lab .project-map li{gap:3px;}
+  #agent-book #project-lab .project-map li span{width:25px;height:25px;font-size:10px;}
+  #agent-book #project-lab .project-map li:not(:last-child)::after{top:13px;}
+}
+@media(max-width:365px){
+  .bookbar nav a{padding:5px 6px;font-size:11px;}
+  .bookbar{padding-inline:10px;}
+}
+/* One primary button intentionally matches the offline lesson's old .primary
+ * control, which used literals instead of the theme token. */
+#agent-book .lesson .primary{background:var(--pine);color:var(--edit-on);box-shadow:0 6px 16px -9px color-mix(in srgb,var(--pine) 70%,transparent);}
+#agent-book .lesson .primary:hover{background:var(--pine);filter:brightness(.95);}
+#agent-book .chapter-header h2,#agent-book .book-chapter .lesson-header h1{overflow-wrap:normal;word-break:normal;text-wrap:balance;}
+@media(max-width:650px){
+ #agent-book .chapter-header h2{max-width:100%;}
+ #agent-book .lesson .primary{min-height:44px;}
+}
+
+/* Expanded ten-chapter edition: a proper sectioned side rail and genuine
+ * document progress (var set by the existing navigation script). */
+.bookbar::after{content:"";position:absolute;bottom:-1px;left:0;width:var(--book-progress,0%);height:2px;background:var(--pine);pointer-events:none;transition:width .12s linear;}
+.book-nav-label{display:none;}
+@media(min-width:1040px){
+ .book-chapter-nav nav::before{margin-bottom:7px;}
+ .book-chapter-nav .book-nav-label{display:block;padding:12px 10px 3px;font:600 11px/1.5 var(--sans);color:var(--muted);letter-spacing:.02em;}
+ .book-chapter-nav .book-nav-label:first-of-type{padding-top:0;}
+}
+#agent-book .book-roadmap{grid-template-columns:repeat(7,minmax(0,1fr));}
+#agent-book .book-roadmap a{min-width:0;overflow-wrap:anywhere;}
+#agent-book .book-roadmap a span{line-height:1.45;}
+
+/* 01: the first mental model should feel like seeing a message move, not
+ * a generic 3-card dashboard. The real current node gets the ink circle;
+ * inputs and receipts remain visible only as compact evidence columns. */
+#agent-book #agent-intro .ai-controls{margin:12px 0;}
+#agent-book #agent-intro .ai-question{background:var(--edit-head);border-left:2px solid var(--pine);padding:9px 12px;margin:12px 0;border-radius:0 7px 7px 0;}
+#agent-book #agent-intro .ai-question p{font-size:15px;line-height:1.6;}
+#agent-book #agent-intro .ai-graph{max-width:100%;margin:14px auto 10px;grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr) 36px minmax(0,1fr);}
+#agent-book #agent-intro .ai-node{border:0;min-height:110px;border-radius:0;padding:8px 3px;gap:3px;background:transparent;align-content:start;}
+#agent-book #agent-intro .ai-node::before{display:grid;place-items:center;margin:0 auto 6px;width:46px;height:46px;border:1px solid var(--line);border-radius:50%;font:650 17px/1 var(--mono);color:var(--muted);background:var(--paper);}
+#agent-book #agent-intro #ai-node-model::before{content:"✧";}
+#agent-book #agent-intro #ai-node-host::before{content:"◇";}
+#agent-book #agent-intro #ai-node-tool::before{content:"⌕";}
+#agent-book #agent-intro .ai-node[data-active=true]{border:0;background:transparent;}
+#agent-book #agent-intro .ai-node[data-active=true]::before{color:var(--pine);background:var(--pine-pale);border:2px solid var(--pine);}
+#agent-book #agent-intro .ai-node[data-active=true] strong{color:var(--pine);}
+#agent-book #agent-intro .ai-edge{align-self:start;margin-top:17px;color:var(--path);font-size:1.5rem;}
+#agent-book #agent-intro .ai-edge[data-active=true]{color:var(--pine);}
+#agent-book #agent-intro .ai-packets{gap:17px;}
+#agent-book #agent-intro .ai-packets>div,#agent-book #agent-intro .ai-context{border:0;border-top:1px solid var(--line);padding:9px 0 5px;border-radius:0;}
+#agent-book #agent-intro .ai-packets b,#agent-book #agent-intro .ai-context b{font:650 12px/1.6 var(--sans);color:var(--muted);}
+#agent-book #agent-intro .ai-packets p,#agent-book #agent-intro .ai-context p{font:13px/1.65 var(--sans);color:var(--ink);}
+#agent-book #agent-intro .ai-answer{padding:9px 13px;}
+
+/* 09: evaluation reads like a small QA report (not another progress-card
+ * dashboard): selector tabs, score at a glance, thin ruled assertion rows. */
+#agent-book #capstone .eval-toolbar{gap:10px 16px;margin:8px 0 14px;}
+#agent-book #capstone .eval-choice{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:0;gap:10px;}
+#agent-book #capstone .eval-choice button{padding:8px 9px;border-radius:0;border-bottom:2px solid transparent;min-height:40px;}
+#agent-book #capstone .eval-choice button[aria-pressed="true"]{color:var(--pine);border-bottom-color:var(--pine);background:none;}
+#agent-book #capstone .eval-score{background:var(--edit-head);border:0;border-radius:7px;padding:11px 13px;margin:10px 0 4px;gap:12px;}
+#agent-book #capstone .eval-score b{font:700 24px/1.3 var(--mono);color:var(--pine);}
+#agent-book #capstone .eval-case{padding:10px 0;gap:12px;}
+#agent-book #capstone .eval-case:first-child{border-top:0;}
+#agent-book #capstone .eval-case[data-state="fail"]{border-left:3px solid var(--fault);padding:10px 8px;background:var(--fault-pale);border-radius:0 5px 5px 0;}
+#agent-book #capstone .eval-case small{font-size:12px;}
+#agent-book #capstone .recap-choices button{min-height:43px;}
+@media(max-width:650px){
+ .book-chapter-nav .book-nav-label{display:none;}
+ #agent-book .book-roadmap{grid-template-columns:repeat(3,minmax(0,1fr));}
+ #agent-book .book-roadmap a:nth-child(3n+1){border-left:0;}
+ #agent-book .book-roadmap a:nth-child(n+4){border-top:1px solid var(--line);}
+ #agent-book #agent-intro .ai-controls{margin:9px 0;gap:7px 9px;}
+ #agent-book #agent-intro .ai-question{padding:7px 9px;margin:8px 0;}
+ #agent-book #agent-intro .ai-question p{font-size:14px;}
+ #agent-book #agent-intro .ai-graph{grid-template-columns:minmax(0,1fr) 14px minmax(0,1fr) 14px minmax(0,1fr);gap:3px;margin:12px auto 7px;}
+ #agent-book #agent-intro .ai-node{min-height:87px;padding:4px 1px;}
+ #agent-book #agent-intro .ai-node::before{width:39px;height:39px;font-size:15px;margin-bottom:4px;}
+ #agent-book #agent-intro .ai-node small{font-size:10.5px;}
+ #agent-book #agent-intro .ai-edge{font-size:14px;margin-top:15px;}
+ #agent-book #agent-intro .ai-packets{gap:10px;}
+ #agent-book #agent-intro .ai-packets p,#agent-book #agent-intro .ai-context p{font-size:12px;}
+ #agent-book #capstone .eval-toolbar{gap:6px 10px;}
+ #agent-book #capstone .eval-choice{gap:3px;}
+ #agent-book #capstone .eval-choice button{font-size:12px;padding:7px 6px;min-height:44px;}
+ #agent-book #capstone .eval-score{padding:9px 10px;}
+ #agent-book #capstone .eval-score b{font-size:20px;}
+ #agent-book #capstone .eval-case{gap:5px 8px;}
+ #agent-book #capstone .eval-case small{font-size:11px;}
+}
+@media(prefers-reduced-motion:reduce){.bookbar::after{transition:none;}}

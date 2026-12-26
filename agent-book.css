@@ -39,7 +39,7 @@ html { scroll-padding-top:110px; }
 .arch-tool{grid-column:2;grid-row:5;}
 .arch-result{grid-column:3;grid-row:5;}
 .arch-arrow-caption{font-size:10px;color:var(--muted);grid-column:3;grid-row:2;align-self:end;}
-.book-roadmap{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;margin:30px 0 6px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);}
+.book-roadmap{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;margin:30px 0 6px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);}
 .book-roadmap a{display:flex;gap:3px;flex-direction:column;padding:14px 10px 13px;color:var(--ink);border-left:1px solid var(--line);text-decoration:none;}
 .book-roadmap a:first-child{border-left:none;}
 .book-roadmap a:last-child{border-right:none;}
@@ -171,7 +171,7 @@ footer{max-width:1080px;border-top:1px solid var(--line);padding-top:23px;}
  .arch-harness span{font-size:10px;}
  .book-roadmap{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:21px;}
  .book-roadmap a{padding:10px 7px 9px;}
- .book-roadmap a:nth-child(4){border-left:0;}
+ .book-roadmap a:nth-child(3n+1){border-left:0;}
  .book-roadmap a:nth-child(n+4){border-top:1px solid var(--line);}
  .book-roadmap b{font-size:12px;}
  .book-roadmap span{font-size:10px;}
@@ -227,3 +227,13 @@ footer{max-width:1080px;border-top:1px solid var(--line);padding-top:23px;}
 #decisions .decisions-heading h2{font:650 16px/1.4 var(--sans);letter-spacing:0;margin:0;}
 #decisions .lesson{margin-top:8px;}
 @media(max-width:650px){#decisions{padding-top:14px;}#decisions .decisions-heading{gap:6px 10px;}#decisions .decisions-heading h2{font-size:13px;}}
+
+/* The advanced route appears after the six foundation chapters, not on the
+   primary architecture diagram: multiple agents are optional, not a required layer. */
+.book-advanced-route{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0 6px;gap:12px;}
+.book-advanced-route a{display:grid;gap:5px;padding:14px 12px 15px;border-top:2px solid color-mix(in srgb,var(--pine) 45%,var(--line));text-decoration:none;color:var(--ink);min-width:0;}
+.book-advanced-route a:hover{background:var(--pine-pale);}
+.book-advanced-route small{font:650 10px var(--mono);letter-spacing:.06em;color:var(--pine);}
+.book-advanced-route b{font-size:15px;line-height:1.4;}
+.book-advanced-route span{font-size:12px;color:var(--muted);}
+@media(max-width:650px){.book-advanced-route{grid-template-columns:1fr;gap:0;margin:12px 0 6px}.book-advanced-route a{padding:11px 2px;grid-template-columns:auto 1fr;align-items:baseline;column-gap:10px;row-gap:3px;border-top:1px solid var(--line)}.book-advanced-route b{font-size:13px}.book-advanced-route span{grid-column:2;font-size:11px}}

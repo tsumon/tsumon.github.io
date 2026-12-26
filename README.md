@@ -43,15 +43,16 @@ GitHub Pages 根目录是模型页 [`index.html`](index.html)。顶栏已按工�
 
 ## Agent 工程 · Harness
 
-[进入完整 Agent 工程第四册](https://tsumon.github.io/agent.html)：七个递进章节，从工具契约、三种决策范式、Harness 执行可靠性，到 Context/Memory、MCP、Skills 以及分层复盘。每一机制都有基于本地真实状态的交互：编辑工具参数、同任务三策略、预算旋钮和回执故障、上下文装包、协议消息、技能渐进加载与工具授权。所有教学实验均确定性运行，无需任何模型或外部服务。完整日志和参数可在[深入工作台](agent-workbench.html#lab)中查看。
+[进入完整 Agent 工程第四册](https://tsumon.github.io/agent.html)：十个递进章节：Agent 是什么、工具契约、Context/State/Memory、三种决策范式、Harness、MCP、Skills、多 Agent 协作、评测与诊断、组合实战。每一机制都有基于本地真实状态的交互：编辑工具参数、同任务三策略、预算旋钮和回执故障、上下文装包、协议消息、技能渐进加载与工具授权、并行任务交接与合流、实际故障门禁以及贯穿各层的发布清单项目。所有教学实验均确定性运行，无需任何模型或外部服务。完整日志和参数可在[深入工作台](agent-workbench.html#lab)中查看。
 
 运行框架与 UI 分离，确定性测试无需依赖或 API Key：
 
 ```bash
-node --test tests/agent-engine.test.js
+node --test tests/agent-*.test.js
 python3 tests/check_site.py
 # 可选浏览器回归（先安装 Python playwright 与 Chromium）
 python3 tests/browser_smoke.py
+python3 tests/book_smoke.py
 ```
 
 ## 备忘

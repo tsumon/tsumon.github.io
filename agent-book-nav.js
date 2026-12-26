@@ -7,6 +7,9 @@
   let pending=false,activeLink;
   function sync(){
     pending=false;
+    const available=document.documentElement.scrollHeight-window.innerHeight;
+    const progress=available>0?Math.max(0,Math.min(1,window.scrollY/available)):0;
+    document.documentElement.style.setProperty('--book-progress',(progress*100).toFixed(3)+'%');
     let current=sections[0];
     const offset=window.innerWidth<650?120:132;
     for(const section of sections)if(section&&section.getBoundingClientRect().top<=offset)current=section;

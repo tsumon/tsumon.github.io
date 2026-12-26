@@ -6,9 +6,14 @@
 <title>Agent 工程 · 看得见的大模型</title>
 <link rel="stylesheet" href="agent-guide.css">
 <link rel="stylesheet" href="agent-book.css">
+<link rel="stylesheet" href="agent-intro.css">
+<link rel="stylesheet" href="agent-eval.css">
 <link rel="stylesheet" href="agent-memory.css">
 <link rel="stylesheet" href="agent-mcp.css">
 <link rel="stylesheet" href="agent-skills.css">
+<link rel="stylesheet" href="agent-multi.css">
+<link rel="stylesheet" href="agent-project.css">
+<link rel="stylesheet" href="agent-editorial.css">
 <script>
   (function () { let theme; try { theme = localStorage.getItem('theme'); } catch (_) {}
     document.documentElement.dataset.theme = theme === 'dark' ? 'dark' : 'light'; })();
@@ -24,8 +29,9 @@
   </nav>
 </header>
 <div class="book-chapter-nav"><nav aria-label="Agent 工程章节">
-  <a href="#tool-contract"><b>01</b>工具契约</a><a href="#decisions"><b>02</b>决策范式</a><a href="#harness"><b>03</b>Harness</a>
-  <a href="#memory"><b>04</b>Context / Memory</a><a href="#mcp"><b>05</b>MCP</a><a href="#skills"><b>06</b>Skills</a><a href="#capstone"><b>07</b>回头看</a>
+  <span class="book-nav-label">基础认知</span><a href="#agent-intro"><b>01</b>Agent 是什么</a><a href="#tool-contract"><b>02</b>工具契约</a><a href="#memory"><b>03</b>上下文与记忆</a>
+  <a href="#decisions"><b>04</b>决策范式</a><span class="book-nav-label">工程能力</span><a href="#harness"><b>05</b>Harness</a><a href="#mcp"><b>06</b>MCP</a><a href="#skills"><b>07</b>Skills</a>
+  <span class="book-nav-label">协作与交付</span><a href="#multi-agent"><b>08</b>多 Agent</a><a href="#capstone"><b>09</b>评测与诊断</a><a href="#project-lab"><b>10</b>组合实战</a>
 </nav></div>
 <main id="agent-book">
   <section class="book-home" id="book-hero">
@@ -34,8 +40,8 @@
         <p class="book-home-eyebrow">第四册 / AGENT ENGINEERING</p>
         <h1>看得见的<br><em>Agent 工程</em></h1>
         <p class="home-lead">模型会生成文字。如果它还要查资料、调工具、修改状态，并从失败中恢复，周围需要一套什么系统？从一个真实可执行的教学任务，把每个机制拆开看，再装回去。</p>
-        <div class="home-actions"><a href="#tool-contract">从第一章开始 →</a><a href="#lab">体验三种决策方式</a></div>
-        <p class="home-meta">6 个机制章节 · 整体复盘 · 浏览器内离线模拟，无需 API</p>
+        <div class="home-actions"><a href="#agent-intro">从第一章开始 →</a><a href="#lab">体验三种决策方式</a></div>
+        <p class="home-meta">十个递进章节 · 单机制实验与组合实战 · 浏览器内离线模拟，无需 API</p>
       </div>
       <div class="book-architecture" aria-label="Agent 工程架构与各章节链接">
         <div class="arch-label"><span>一个 Agent 的系统剖面</span><span>点任一层深入</span></div>
@@ -48,22 +54,42 @@
           <span class="arch-vertical arch-down-two"></span>
           <a href="#mcp" class="arch-box arch-protocol"><b>MCP</b><span>发现并连接工具</span></a>
           <a href="#tool-contract" class="arch-box arch-tool"><b>Tools</b><span>真正执行行动</span></a>
-          <a href="#capstone" class="arch-box arch-result"><b>Observation</b><span>真实结果再输入</span></a>
+          <a href="#agent-intro" class="arch-box arch-result"><b>Observation</b><span>真实结果再输入</span></a>
         </div>
       </div>
     </div>
-    <div class="book-roadmap" aria-label="全卷学习路线">
-      <a href="#tool-contract"><small>01</small><b>请求不等于执行</b><span>参数与回执</span></a>
-      <a href="#decisions"><small>02</small><b>谁决定下一步</b><span>三种决策范式</span></a>
-      <a href="#harness"><small>03</small><b>失败了怎么办</b><span>预算、审批、恢复</span></a>
-      <a href="#memory"><small>04</small><b>带上什么记忆</b><span>上下文预算</span></a>
-      <a href="#mcp"><small>05</small><b>工具怎样接入</b><span>协议与权限</span></a>
-      <a href="#skills"><small>06</small><b>怎样复用流程</b><span>按需激活技能</span></a>
+    <div class="book-roadmap" aria-label="基础原理与能力">
+      <a href="#agent-intro"><small>01</small><b>回答与行动</b><span>Agent 是什么</span></a>
+      <a href="#tool-contract"><small>02</small><b>请求不等于执行</b><span>参数与回执</span></a>
+      <a href="#memory"><small>03</small><b>下一轮看见什么</b><span>上下文与记忆</span></a>
+      <a href="#decisions"><small>04</small><b>谁决定下一步</b><span>三种决策范式</span></a>
+      <a href="#harness"><small>05</small><b>失败了怎么办</b><span>预算、审批、恢复</span></a>
+      <a href="#mcp"><small>06</small><b>工具怎样接入</b><span>协议与权限</span></a>
+      <a href="#skills"><small>07</small><b>怎样复用流程</b><span>按需激活技能</span></a>
+    </div>
+    <div class="book-advanced-route" aria-label="协作、验收与组合">
+      <a href="#multi-agent"><small>08 / 分工</small><b>多个 Agent 如何协作</b><span>任务交接与合流 →</span></a>
+      <a href="#capstone"><small>09 / 评测</small><b>怎么证明改动有效</b><span>真实门禁与诊断 →</span></a>
+      <a href="#project-lab"><small>10 / 组装</small><b>把能力连成一个项目</b><span>从任务到可核验交付 →</span></a>
     </div>
   </section>
 
-  <section id="tool-contract" class="book-chapter">
-    <header class="chapter-header"><span class="chapter-kicker">01 / TOOL CALLING</span><h2>模型发出请求，工具才去改变现实</h2><p class="book-intro">把模型想成一位能填报工单的同事。他说「去查发布规则」不是已查到规则；工单必须符合工具的参数契约、经过校验，然后才由运行环境执行。真正的结果还得写回模型的消息历史。</p></header>
+  <section id="agent-intro" class="book-chapter">
+<header class="chapter-header"><span class="chapter-kicker">01 / WHAT IS AN AGENT</span><h2>从回答一个问题，到完成一件事</h2><p class="book-intro">问一个语言模型「我的项目测试通过了吗？」它只知道请求里提供的材料。要让它自己查到当前状态并据此行动，就需要给模型接入可用的工具和执行环境。Agent 不是另一个神奇模型，而是让模型的判断能影响后续行动的系统。</p></header>
+<div class="book-lab ai-lab"><div class="book-lab-header"><h3>实验：同一个问题，有工具与没有工具</h3><p>这是完全离线的确定性教学模拟。选择一个缺少实时证据的问题，再运行普通问答或 Agent，观察证据怎样进到第二轮模型输入。</p></div>
+<div class="ai-controls lab-controls"><label for="ai-task">问题 <select id="ai-task"><option value="ci">最新测试状态</option><option value="policy">发布审批规则</option></select></label><label for="ai-mode">方式 <select id="ai-mode"><option value="agent">接入工具的 Agent</option><option value="llm">仅有模型问答</option></select></label></div>
+<div class="ai-question"><b>你的提问</b><p id="ai-question"></p></div>
+<div class="lab-controls ai-actions"><button class="lab-button is-primary" type="button" id="ai-next">开始第一轮</button><button class="lab-button" id="ai-reset" type="button">重新开始</button></div>
+<div class="ai-graph" aria-label="模型、运行框架与工具之间的数据流"><div class="ai-node" id="ai-node-model"><strong>模型</strong><small>根据输入提出回答或动作</small></div><div class="ai-edge" id="ai-edge1" aria-hidden="true">⇄</div><div class="ai-node" id="ai-node-host"><strong>运行框架</strong><small>接收请求并控制执行</small></div><div class="ai-edge" id="ai-edge2" aria-hidden="true">⇄</div><div class="ai-node" id="ai-node-tool"><strong>工具</strong><small>查询当前数据</small></div></div>
+<div class="ai-feedback" aria-live="polite"><p id="ai-notice"></p><span id="ai-rounds"></span></div>
+<div class="ai-packets"><div><b>工具请求</b><p id="ai-request">—</p></div><div><b>工具回执</b><p id="ai-receipt">—</p></div></div>
+<div class="ai-context"><b>模型此刻真正可见的上下文</b><p id="ai-context"></p></div><div class="lab-result ai-answer" aria-live="polite"><b>最后回答</b><p id="ai-answer"></p></div></div>
+<div class="book-note"><b>先预测，再点击</b> 当工具已经执行，但还没把回执交给模型时，模型知道结果吗？对比上下文框的内容，你会发现「执行成功」与「模型收到信息」是两个阶段。换回没有工具的普通问答，模型应诚实说不知道。</div>
+<div class="book-technical"><h3>全卷的心智地图</h3><p>任务进来 → 模型根据上下文提出动作 → 运行框架校验并执行 → 新观察进入上下文 → 模型继续判断或结束。Agent 的灵活性来自下一轮可以根据观察改变行动；它不意味着所有任务都必须开放循环。固定流程也可以使用模型，而可靠执行需要明确的运行规则。</p><p><strong>接下来：</strong> 工具契约让动作可执行，上下文与记忆决定模型可见什么，决策策略选择下一步，Harness 约束实际运行，MCP 和 Skills 扩展能力，多个 Agent 则进一步分工；最后用评测和端到端实验检验它们。</p></div>
+</section>
+
+<section id="tool-contract" class="book-chapter">
+    <header class="chapter-header"><span class="chapter-kicker">02 / TOOL CALLING</span><h2>模型发出请求，工具才去改变现实</h2><p class="book-intro">把模型想成一位能填报工单的同事。他说「去查发布规则」不是已查到规则；工单必须符合工具的参数契约、经过校验，然后才由运行环境执行。真正的结果还得写回模型的消息历史。</p></header>
     <div class="book-lab">
       <header class="book-lab-header"><h3>改一个参数，看运行框架如何处理</h3><p>试输入不同内容、错误类型或越权路径，观察真实校验与回填。只读取本地虚拟资料，不访问实际文件或网络。</p></header>
       <div class="lab-controls probe-inputs">
@@ -88,11 +114,38 @@ validate(call.schema, permission) # 运行框架
 receipt = tools[call.name](call.args)
 messages += tool_result(call.id, receipt)</pre><p>真实实现还需要处理多个调用、错误回执、权限边界和超时；工具结果是外部数据，不天然可信。参数正确也不意味着操作授权正确。不要把结构化输出直接当成命令执行。</p></div>
     <div class="two-col"><div><h4>只生成答案</h4><p>解释张量形状或总结用户材料时，往往不必调用外部工具。</p></div><div><h4>需要工具</h4><p>查询实时状态、写入报告或操作业务系统时，必须依据实际回执判断结果。回填不等于长期保存。</p></div></div>
-    <p class="book-transition">工具能执行。那么，是谁决定下一次调用哪一个工具？</p>
+    <p class="book-transition">工具可以反复调用，但每次结果怎样留给下一轮？</p>
   </section>
 
-  <section id="decisions" class="book-chapter">
-    <header class="chapter-header decisions-heading"><span class="chapter-kicker">02 / DECISION STRATEGIES</span><h2>决策范式：控制权在哪里？</h2></header>
+<section id="memory" class="book-chapter">
+  <header class="chapter-header"><span class="chapter-kicker">03 / CONTEXT, STATE &amp; MEMORY</span><h2>记住，不等于每次都带上</h2><p class="book-intro">上下文是模型这一次看见的内容；状态记录任务走到哪里，记忆让所需信息再次可用。想象出门前整理行李：带得多不一定带对，带错了连关键的发布规则也可能忘掉。亲手缩小下面的“行李箱”，看看同一个问题如何得到不同的答案。</p></header>
+  <div class="book-lab mem-lab">
+    <div class="book-lab-header"><h3>实验：把有用证据装进上下文</h3><p>模拟任务：采购服务上线前，检查什么、谁批准？调整预算和选择装包策略，观察真正进入输入的内容。</p></div>
+    <div class="mem-control"><label for="mem-budget">输入预算 <output id="mem-budget-value" for="mem-budget">100</output> 单位</label><input id="mem-budget" type="range" min="55" max="220" step="5" value="100" aria-describedby="mem-estimate"><small id="mem-estimate">教学估算单位：汉字按一个单位，英文单词按一个单位，标点另计；不是真实模型 tokenizer。实际系统还须为输出、工具定义预留空间。</small></div>
+    <fieldset class="mem-strategies"><legend>选择装包方式</legend>
+      <label><input type="radio" name="mem-strategy" value="tail" checked><span><strong>最近历史</strong><small>保留最近连续消息</small></span></label>
+      <label><input type="radio" name="mem-strategy" value="summary"><span><strong>摘要压缩</strong><small>将旧历史浓缩</small></span></label>
+      <label><input type="radio" name="mem-strategy" value="retrieve"><span><strong>检索记忆</strong><small>优先召回相关事实</small></span></label>
+    </fieldset>
+    <div class="mem-flow" aria-label="历史与记忆汇入有预算限制的上下文">
+      <div class="mem-reservoir"><span>会话历史</span><small id="mem-session-label"></small></div><span class="mem-arrow" aria-hidden="true">＋</span>
+      <div class="mem-reservoir mem-reservoir-store"><span>长期记忆库</span><small id="mem-stored"></small></div><span class="mem-arrow" aria-hidden="true">→</span>
+      <div class="mem-reservoir mem-reservoir-context"><span>本次模型输入</span><strong class="mem-total" id="mem-total"></strong></div>
+    </div>
+    <div class="mem-bar" id="mem-bar" aria-label="已用及剩余预算"></div>
+    <div class="mem-legend"><span>固定指令</span><span>历史</span><span>摘要</span><span>检索</span><span>空余</span></div>
+    <div class="mem-feedback" aria-live="polite"><div><span class="mem-mini">根据包内证据生成的模拟回答</span><p id="mem-answer"></p><small id="mem-why"></small></div><ul id="mem-facts" aria-label="回答依据"></ul></div>
+    <div class="mem-session"><h4>关闭会话之后会发生什么？</h4><p>新会话没有原线程历史，但可检索已保存的长期记忆；恢复线程则从原记录继续（此处模拟切换，不向磁盘写入）。对比这两个按钮，再切换“检索记忆”。</p><div class="lab-controls"><button type="button" class="lab-button" id="mem-new">开启新会话</button><button type="button" class="lab-button" id="mem-restore">恢复原线程</button><button type="button" class="lab-button" id="mem-store-toggle">撤回长期记忆</button></div></div>
+    <details class="mem-details"><summary>深入看看：实际装包与未装入的历史</summary><div id="mem-chunks" class="mem-chunks"></div><h4>未装入的完整历史段</h4><ul id="mem-omitted"></ul><p>本实验的摘要是示范性的要点压缩，而检索使用标签匹配（不是向量模型）。事实、预算及最终回答全部由本地规则计算，无网络和模型请求。</p></details>
+  </div>
+  <div class="book-note"><b>三个概念别混淆</b><div class="mem-concepts"><div><strong>Context / 上下文</strong><p>当前请求真正发送给模型的材料。可来自系统指令、历史、临时回执或记忆检索。</p></div><div><strong>Checkpoint / 检查点</strong><p>同一个执行线程的状态快照，记录进度和已完成动作；不是跨会话自动召回的知识。</p></div><div><strong>Store / 长期库</strong><p>跨线程存储，经授权和检索后才进入上下文；保存、召回和遗忘是不同操作。</p></div></div></div>
+  <div class="book-technical"><h3>预算不是越大越好</h3><p class="mem-formula">输入预算 ≥ 固定规则 + 当前问题 + 被选中的历史 / 摘要 / 记忆 + 工具定义</p><p>真实请求还受上下文窗口限制，留出输出和运行开销。这里让装包算法从输入预算中先扣除固定规则和问题，其余才有资格进入。摘要省空间但会失去细节；检索按相关性召回但可能漏掉必要证据或带入过期资料；校验结果最好保留来源。不要把旧历史当成已验证事实，也不要把计划草稿自动变成已记住的长期知识。</p></div>
+  <div class="two-col"><div><h4>最近历史更合适</h4><p>短对话或局部追问；实现简单，忠实保留原话和次序。长任务要主动管理窗口。</p></div><div><h4>摘要与长期检索更合适</h4><p>长流程、跨会话复用；需要写入策略、版本与删除机制。摘要不是原文，记忆命中也不等于事实已核实。</p></div></div>
+  <p class="book-transition">有了工具和信息，接下来还要决定先做什么、何时改路。</p>
+</section>
+
+<section id="decisions" class="book-chapter">
+    <header class="chapter-header decisions-heading"><span class="chapter-kicker">04 / DECISION STRATEGIES</span><h2>决策范式：控制权在哪里？</h2></header>
   <section class="lesson" id="lab" aria-label="Agent 引导实验">
     <div class="lesson-header">
       <p class="chapter"><span>04</span> AGENT HARNESS <i></i> <b id="lessonNumber">一个完整任务</b></p>
@@ -262,11 +315,11 @@ messages += tool_result(call.id, receipt)</pre><p>真实实现还需要处理多
 Plan:    plan = planner(goal); next_action = pending(plan)
          if observation changes assumptions: revise(plan)
 Flow:    next_node = defined_edges[current_node, condition(state)]</pre><p>它们可以共存：Workflow 的一个节点内部可用 ReAct，一个 Plan 步骤也能进入子图。以上实验刻意用相同任务和合成资料演示选择机制，不根据调用次数宣称某种策略总是更快或更聪明。实际模型决策由示例策略代替。</p></div>
-    <p class="book-transition">决定做什么，不等于真的能安全做完。下章拆开执行契约。</p>
+    <p class="book-transition">无论选择哪条路线，超时、审批和重复写入都不能只靠模型自觉。</p>
   </section>
 
-  <section id="harness" class="book-chapter">
-    <header class="chapter-header"><span class="chapter-kicker">03 / HARNESS</span><h2>运行框架：写入已成功，回执却丢了</h2><p class="book-intro">假设发版清单已经登记，网络却在返回回执前中断。模型只看见超时。如果直接重试，很可能重复登记。Harness 是包围模型与工具的执行层：权限、参数校验、状态、预算、审批和恢复，应该由系统负责，而不是让模型凭记忆猜测。</p></header>
+<section id="harness" class="book-chapter">
+    <header class="chapter-header"><span class="chapter-kicker">05 / HARNESS</span><h2>运行框架：写入已成功，回执却丢了</h2><p class="book-intro">假设发版清单已经登记，网络却在返回回执前中断。模型只看见超时。如果直接重试，很可能重复登记。Harness 是包围模型与工具的执行层：权限、参数校验、状态、预算、审批和恢复，应该由系统负责，而不是让模型凭记忆猜测。</p></header>
     <div class="book-lab">
       <header class="book-lab-header"><h3>三个变量：故障、预算、幂等保护</h3><p>选故障、改预算、切幂等，再应用设置。推进到关键点，亲手审批或恢复；对照尝试次数与实际登记份数。</p></header>
       <div class="lab-controls harness-controls">
@@ -305,36 +358,12 @@ receipt = guarded_execute(action)
 persist(action_id, receipt)</pre><p>不同工具调用拥有不同 call_id，用于消息回填；同一个业务行动的重试应携带稳定 action_id。真实系统还需把幂等状态和副作用做原子提交、可验证的恢复或补偿。单靠客户端查内存不能保证外部系统 exactly-once。本课用本地原子虚拟存储演示条件性的去重效果。</p></div>
     <div class="two-col"><div><h4>检查点</h4><p>保存一个线程的状态、待执行节点、已有消息与恢复进度。真实 LangGraph interrupt 恢复时重新进入对应节点，而不是回到中断的代码行；写入要考虑重入。</p></div><div><h4>预算和人类确认</h4><p>预算耗尽意味着停止，不是任务成功。审批授权应当针对具体行动；用户拒绝以及超时都应有真实结果回填。</p></div></div>
     <p class="book-note"><b>完整的运行工作台</b> 想逐个查看所有模型调用、Schema、流转和检查点，<a href="agent-workbench.html#lab">打开深入实验</a>。本章刻意集中在关键故障窗口。</p>
-    <p class="book-transition">可靠运行依赖状态，但一次模型请求究竟应该携带哪些状态？</p>
+    <p class="book-transition">现在运行机制已经清楚。如果要接入另一套工具系统，怎样统一连接方式？</p>
   </section>
-<section id="memory" class="book-chapter">
-  <header class="chapter-header"><span class="chapter-kicker">04 / CONTEXT &amp; MEMORY</span><h2>记住，不等于每次都带上</h2><p class="book-intro">Agent 的历史可以很长，但模型一次能看到的输入是有限的。想象出门前整理行李：带得多不一定带对，带错了连关键的发布规则也可能忘掉。亲手缩小下面的“行李箱”，看看同一个问题如何得到不同的答案。</p></header>
-  <div class="book-lab mem-lab">
-    <div class="book-lab-header"><h3>实验：把有用证据装进上下文</h3><p>模拟任务：采购服务上线前，检查什么、谁批准？调整预算和选择装包策略，观察真正进入输入的内容。</p></div>
-    <div class="mem-control"><label for="mem-budget">输入预算 <output id="mem-budget-value" for="mem-budget">100</output> 单位</label><input id="mem-budget" type="range" min="55" max="220" step="5" value="100" aria-describedby="mem-estimate"><small id="mem-estimate">教学估算单位：汉字按一个单位，英文单词按一个单位，标点另计；不是真实模型 tokenizer。实际系统还须为输出、工具定义预留空间。</small></div>
-    <fieldset class="mem-strategies"><legend>选择装包方式</legend>
-      <label><input type="radio" name="mem-strategy" value="tail" checked><span><strong>最近历史</strong><small>保留最近连续消息</small></span></label>
-      <label><input type="radio" name="mem-strategy" value="summary"><span><strong>摘要压缩</strong><small>将旧历史浓缩</small></span></label>
-      <label><input type="radio" name="mem-strategy" value="retrieve"><span><strong>检索记忆</strong><small>优先召回相关事实</small></span></label>
-    </fieldset>
-    <div class="mem-flow" aria-label="历史与记忆汇入有预算限制的上下文">
-      <div class="mem-reservoir"><span>会话历史</span><small id="mem-session-label"></small></div><span class="mem-arrow" aria-hidden="true">＋</span>
-      <div class="mem-reservoir mem-reservoir-store"><span>长期记忆库</span><small id="mem-stored"></small></div><span class="mem-arrow" aria-hidden="true">→</span>
-      <div class="mem-reservoir mem-reservoir-context"><span>本次模型输入</span><strong class="mem-total" id="mem-total"></strong></div>
-    </div>
-    <div class="mem-bar" id="mem-bar" aria-label="已用及剩余预算"></div>
-    <div class="mem-legend"><span>固定指令</span><span>历史</span><span>摘要</span><span>检索</span><span>空余</span></div>
-    <div class="mem-feedback" aria-live="polite"><div><span class="mem-mini">根据包内证据生成的模拟回答</span><p id="mem-answer"></p><small id="mem-why"></small></div><ul id="mem-facts" aria-label="回答依据"></ul></div>
-    <div class="mem-session"><h4>关闭会话之后会发生什么？</h4><p>新会话没有原线程历史，但可检索已保存的长期记忆；恢复线程则从原记录继续（此处模拟切换，不向磁盘写入）。对比这两个按钮，再切换“检索记忆”。</p><div class="lab-controls"><button type="button" class="lab-button" id="mem-new">开启新会话</button><button type="button" class="lab-button" id="mem-restore">恢复原线程</button><button type="button" class="lab-button" id="mem-store-toggle">撤回长期记忆</button></div></div>
-    <details class="mem-details"><summary>深入看看：实际装包与未装入的历史</summary><div id="mem-chunks" class="mem-chunks"></div><h4>未装入的完整历史段</h4><ul id="mem-omitted"></ul><p>本实验的摘要是示范性的要点压缩，而检索使用标签匹配（不是向量模型）。事实、预算及最终回答全部由本地规则计算，无网络和模型请求。</p></details>
-  </div>
-  <div class="book-note"><b>三个概念别混淆</b><div class="mem-concepts"><div><strong>Context / 上下文</strong><p>当前请求真正发送给模型的材料。可来自系统指令、历史、临时回执或记忆检索。</p></div><div><strong>Checkpoint / 检查点</strong><p>同一个执行线程的状态快照，记录进度和已完成动作；不是跨会话自动召回的知识。</p></div><div><strong>Store / 长期库</strong><p>跨线程存储，经授权和检索后才进入上下文；保存、召回和遗忘是不同操作。</p></div></div></div>
-  <div class="book-technical"><h3>预算不是越大越好</h3><p class="mem-formula">输入预算 ≥ 固定规则 + 当前问题 + 被选中的历史 / 摘要 / 记忆 + 工具定义</p><p>真实请求还受上下文窗口限制，留出输出和运行开销。这里让装包算法从输入预算中先扣除固定规则和问题，其余才有资格进入。摘要省空间但会失去细节；检索按相关性召回但可能漏掉必要证据或带入过期资料；校验结果最好保留来源。不要把旧历史当成已验证事实，也不要把计划草稿自动变成已记住的长期知识。</p></div>
-  <div class="two-col"><div><h4>最近历史更合适</h4><p>短对话或局部追问；实现简单，忠实保留原话和次序。长任务要主动管理窗口。</p></div><div><h4>摘要与长期检索更合适</h4><p>长流程、跨会话复用；需要写入策略、版本与删除机制。摘要不是原文，记忆命中也不等于事实已核实。</p></div></div>
-</section>
+
 <section id="mcp" class="book-chapter">
   <header class="chapter-header">
-    <p class="chapter-kicker">05 / 工具通信 · Model Context Protocol</p>
+    <p class="chapter-kicker">06 / 工具通信 · Model Context Protocol</p>
     <h2>一把工具，怎样让不同 Agent 都能用？</h2>
     <p class="book-intro">每个工具各写一套适配器，系统会越来越难维护。MCP 约定了一套消息结构：客户端发现工具、读取参数格式、发送调用，服务器执行后返回结果。模型不直接连接服务器；宿主负责把能力交给模型，并决定哪些调用允许执行。</p>
   </header>
@@ -369,10 +398,12 @@ persist(action_id, receipt)</pre><p>不同工具调用拥有不同 call_id，用
     <p>初始化通过 <code>initialize</code> 协商版本与能力，客户端发无 ID 的 <code>notifications/initialized</code> 确认。随后 <code>tools/list</code> 返回工具及输入 schema，<code>tools/call</code> 使用服务器内的工具名。相同 request ID 在不同连接可独立使用。工具执行错误可在结果中用 <code>isError</code> 表示，协议级错误是另一类 JSON-RPC 错误，而客户端超时意味着没有收到响应，不能直接推断副作用是否发生。</p>
     <p>工具负责可调用操作；资源负责供客户端读取的上下文；提示模板供客户端选择使用。三类服务器能力不一定都有。本例只实现工具能力。</p>
   </details>
+  <p class="book-transition">能调用工具不代表会完成专业任务，还需要可复用的工作指引。</p>
 </section>
+
 <section id="skills" class="book-chapter">
   <header class="chapter-header">
-    <p class="chapter-kicker">06 / SKILLS / 按需加载</p>
+    <p class="chapter-kicker">07 / SKILLS / 按需加载</p>
     <h2>把做事的方法存成一种可复用的能力</h2>
   </header>
   <p class="book-intro">Skill 不只是把一段长 Prompt 拼进模型。它先用一个短描述告诉 Agent 何时适合使用，命中后再读取完整指令，并在需要时读取参考资料。认识一种能力，不等于已经执行它。</p>
@@ -464,13 +495,48 @@ persist(action_id, receipt)</pre><p>不同工具调用拥有不同 call_id，用
     </div>
     <p>设计规范：<a href="https://agentskills.io/specification">Agent Skills specification</a>（本地交互是简化模拟，不依赖外部服务）。</p>
   </div>
+  <p class="book-transition">任务越复杂，越值得讨论角色分工是否真的划算。</p>
 </section>
 
+<section id="multi-agent" class="book-chapter">
+  <header class="chapter-header"><span class="chapter-kicker">08 / MULTI-AGENT</span><h2>一个 Agent 不够，怎么分工才有用？</h2><p class="book-intro">一位工程师逐项检查发布规则和 CI，当然可以完成任务。让两个独立的 Worker 同时查资料，可能更快，但如何避免把互相矛盾的结论合成一个错误答案？这一章让你亲手控制分工、合流与审核。</p></header>
+  <div class="book-lab ma-lab"><div class="book-lab-header"><h3>实验：三类角色协作，准备发布清单</h3><p>同一张工单，规则 Worker 读发布标准，CI Worker 查当前测试，审核 Agent 必须等两份证据才能生成草案。</p></div>
+    <div class="ma-controls lab-controls"><label for="ma-mode">调度方式 <select id="ma-mode"><option value="parallel">并行分派</option><option value="serial">串行分派</option></select></label><label for="ma-fault">挑战场景 <select id="ma-fault"><option value="none">正常</option><option value="failure">CI Worker 超时</option><option value="conflict">两个 Worker 同键冲突</option></select></label></div>
+    <div class="lab-controls ma-actions"><button class="lab-button is-primary" type="button" id="ma-step">下一步</button><button class="lab-button" type="button" id="ma-run">运行至停止点</button><button class="lab-button" type="button" id="ma-reset">重置</button><button class="lab-button is-primary" type="button" id="ma-retry" hidden>原任务重派</button><button class="lab-button is-primary" type="button" id="ma-arb" hidden>依据当前 CI 仲裁</button><button class="lab-button" type="button" id="ma-arb-ignore" hidden>采用最后一个结果</button></div>
+    <div class="ma-board" aria-label="规划分派与审核合流示意图">
+      <div class="ma-node ma-planner" id="ma-node-plan"><span>01 · 规划 Agent</span><b>分解工单</b><small></small></div>
+      <div class="ma-branch" aria-hidden="true"><svg viewBox="0 0 320 34" preserveAspectRatio="none"><path id="ma-edge-policy" d="M160 0V12H80V34"/><path id="ma-edge-ci" d="M160 12H240V34"/></svg></div>
+      <div class="ma-workers"><div class="ma-node" id="ma-node-policy"><span>02A · Worker</span><b>发布规则</b><small></small></div><div class="ma-node" id="ma-node-ci"><span>02B · Worker</span><b>CI 检查</b><small></small></div></div>
+      <div class="ma-branch" aria-hidden="true"><svg viewBox="0 0 320 34" preserveAspectRatio="none"><path id="ma-back-policy" d="M80 0V22H160V34"/><path id="ma-back-ci" d="M240 0V22H160"/></svg></div>
+      <div class="ma-node ma-reviewer" id="ma-node-review"><span>03 · 审核 Agent</span><b>证据合流</b><small></small></div>
+    </div>
+    <div class="ma-current" aria-live="polite"><span id="ma-phase">先分解任务</span><b id="ma-time">t = 0</b></div>
+    <div class="ma-timing"><h4>执行时间线</h4><p>横轴为模拟时间单位，竖线表示当前时刻；这是固定时延的离线模型，不代表真实 LLM 性能。切换串行/并行会重开实验。</p><div id="ma-timeline"></div></div>
+    <div class="lab-result ma-result" aria-live="polite"><b>审核结果</b><p id="ma-result"></p><small id="ma-why"></small></div>
+    <details class="ma-details"><summary>深入看看：独立输入、最小交接与执行事件</summary><p>两个 Worker 各自只收到任务与数据来源，输出只保留事实和出处。审核 Agent 需要证据，不需要两个 Agent 的完整聊天记录。</p><div class="ma-access"><h4>检查交接边界</h4><p>尝试让指定 Worker 读取另一方证据或规划者私有备注；没有分派或确认回执也不会提前看到数据。</p><div class="ma-controls lab-controls"><label for="ma-read-worker">角色 <select id="ma-read-worker"><option value="policy">规则 Worker</option><option value="ci">CI Worker</option></select></label><label for="ma-read-field">请求字段 <select id="ma-read-field"><option value="repo">项目名</option><option value="required">发布规则</option><option value="tests">当前 CI 结果</option><option value="private">规划者私有备注</option></select></label><button class="lab-button" type="button" id="ma-read">检查可见性</button></div><p id="ma-read-result" aria-live="polite"></p></div><div id="ma-evidence"></div><h4>最近执行事件</h4><ol id="ma-events"></ol></details>
+  </div>
+  <div class="book-note"><b>先预测，再验证</b> 在正常分派时记录串行和并行最终时间；接着让 CI Worker 超时，观察系统为何必须等待重派。最后尝试同键冲突：最后返回值不一定正确，把冲突保留下来，经来源校验才能仲裁。</div>
+  <div class="book-technical"><h3>多 Agent 不是多几个模型就结束</h3><p>规划层确定任务依赖图，Worker 在有限的上下文里执行，合流层需要显式的 State 更新约定。独立任务可并行，依赖任务需要排序。同一个状态键发生争议时，应设计可解释的 reducer、来源优先级或人工复核，而不是依赖最后写入。Worker 超时时没有成功证据，重派读任务和安全地重试写任务还需不同约束。</p><p class="ma-formula">串行示例 = 规划 + 规则 + CI + 审核；并行示例 = 规划 + max(规则, CI) + 审核</p><p>这是本实验两个互不依赖的读任务所用公式；真实运行还受调度、模型限流、网络、合流与重试开销影响。审核者不天然可信，关键事实仍要引用可查证的来源。本章采用 Supervisor/Worker：协调者分派子任务并收回证据，仍持有全局控制权。真正的 handoff 则转移对话或下一步控制权给另一个 Agent，不是每次子任务调用都属于 handoff。</p></div>
+  <div class="two-col"><div><h4>适合拆成多 Agent</h4><p>互相独立的研究、审阅、证据收集或不同工具/权限的执行子任务。分工有清楚的输入输出、能够核验交付物。</p></div><div><h4>一个 Agent 仍然更好</h4><p>短任务、依赖紧密的连续动作、共享上下文占比很高的任务。过度拆分会增加通讯、协调和上下文压缩成本。</p></div></div>
+  <p class="book-transition">单 Agent 或多 Agent 都可能出错。如何证明改动带来实际提升？</p>
+</section>
 
-  <section id="capstone" class="book-chapter">
-    <header class="chapter-header"><span class="chapter-kicker">07 / PUT IT TOGETHER</span><h2>回头看：一份发布清单背后的整套系统</h2><p class="book-intro">当你告诉 Agent “检查这个版本是否可以发布”，它需要先找到合适的做事方法，再构建输入、选择下一步、调用服务并处理真实结果。不是每个项目都要这六层全部引入，但每层都回答了一个具体工程问题。</p></header>
+<section id="capstone" class="book-chapter">
+    <header class="chapter-header"><span class="chapter-kicker">09 / EVALUATION</span><h2>为什么测试全绿，系统还会出事故？</h2><p class="book-intro">除了最后一句答得好不好，还要验证工具参数、权限、恢复行为和实际副作用。只测正常路径可能全绿，却漏掉故障后的重复写入。用下一章的同一项目引擎跑一组真实门禁，看看测试范围如何改变结论。</p></header>
+    <div class="book-lab eval-lab">
+      <header class="book-lab-header"><h3>实验：同一个候选，只跑正常路径够不够？</h3><p>先关闭幂等保护、运行正常用例；再切换完整故障门禁。同一项目引擎真正执行测试，未选用例不算通过。</p></header>
+      <div class="eval-toolbar">
+        <div class="eval-choice" role="group" aria-label="测试范围"><button type="button" data-eval-suite="happy" aria-pressed="true">只测正常</button><button type="button" data-eval-suite="full" aria-pressed="false">完整门禁</button></div>
+        <label class="eval-switch"><input type="checkbox" id="eval-idempotency" checked>启用幂等保护</label>
+        <button class="lab-button is-primary" id="eval-run" type="button">运行所选门禁</button>
+      </div>
+      <div class="eval-score" aria-live="polite"><b id="eval-count"></b><span id="eval-coverage"></span></div>
+      <div id="eval-rows" aria-label="逐项真实断言结果"></div>
+      <p class="lab-result" id="eval-result" aria-live="polite"></p>
+    </div>
+    <div class="book-note"><b>测试通过，不一定是任务成功</b> 拒绝未授权写入、阻断红灯和识别错误内容都应该通过各自的断言。一个用例必须满足全部断言才算通过；通过率 = 通过用例数 / 已执行用例数，必须同时看覆盖范围。本实验的数据是确定性夹具，不代表真实模型或线上故障率。</div>
     <div class="book-lab">
-      <header class="book-lab-header"><h3>六道实际场景题：你会修哪一层？</h3><p>这是一组分层诊断练习，不是另一套伪造的端到端 Agent。每个场景都对应刚做过的交互和具体的约束，选完立即查看因果解释。</p></header>
+      <header class="book-lab-header"><h3>六道实际场景题：你会修哪一层？</h3><p>每个场景对应前面实际做过的交互和约束。选择要修的机制，立即查看因果解释。</p></header>
       <p id="recap-prompt" class="book-intro"></p>
       <div class="recap-choices" id="recap-choices" aria-label="选择负责该问题的机制">
         <button type="button" data-layer="contract" aria-pressed="false">工具契约</button>
@@ -484,8 +550,50 @@ persist(action_id, receipt)</pre><p>不同工具调用拥有不同 call_id，用
       <div class="lab-controls"><button class="lab-button is-primary" id="recap-next" type="button">下一道场景 →</button><span class="recap-progress" id="recap-progress">已答对 0 / 6 个场景</span></div>
     </div>
     <div class="book-note"><b>一件事怎么从头走完</b> 让 Skill 提供适用的步骤，把规则与当前问题装进上下文，通过 MCP 或直接函数连接发现工具；决策策略提出请求，Harness 校验权限并执行，工具回执携带调用 ID 进入状态；只有核对真实结果后才判断完成。并不是所有系统都要有 MCP、长期记忆或多智能体。</div>
-    <div class="two-col"><div><h4>继续实战</h4><p><a href="#lab">回到三种决策方式</a>，换一个真实故障，或改变取证顺序验证差异。<a href="agent-workbench.html#lab">深入工作台</a>可查看完整执行证据。</p></div><div><h4>回到模型与工程</h4><p><a href="index.html#ch10">模型册：链与图</a> · <a href="basics.html">工程基础</a> · <a href="math.html">数学基础</a>。本卷所有实验都是确定性本地教学实现，不接入真实模型、生产环境、MCP 网络或系统命令。</p></div></div>
-  </section>
+    <div class="two-col"><div><h4>继续实战</h4><p><a href="#project-lab">下一章：组合实战</a>，亲手复现门禁里的正常与异常路径。<a href="agent-workbench.html#lab">深入工作台</a>保留完整执行证据。</p></div><div><h4>回到模型与工程</h4><p><a href="index.html#ch10">模型册：链与图</a> · <a href="basics.html">工程基础</a> · <a href="math.html">数学基础</a>。本卷所有实验都是确定性本地教学实现，不接入真实模型、生产环境、MCP 网络或系统命令。</p></div></div>
+  <p class="book-transition">现在把工具、状态、决策、执行控制和复用能力接回一条真实交付链。</p>
+</section>
+
+<section id="project-lab" class="book-chapter">
+  <header class="chapter-header">
+    <p class="chapter-kicker">10 / 组合实战</p>
+    <h2>从一句需求到可验收的交付</h2>
+    <p class="book-intro">你是发布审查员：核对 v1 的规则和 CI，保存一份经审批的清单。Skill 提供步骤，Memory 带来证据，MCP 连接工具，Harness 管理执行。</p>
+  </header>
+  <div class="book-lab">
+    <header class="book-lab-header"><h3>让发布助手完成任务</h3><p>改变条件，逐步选择和执行，观察同一任务的真实本地状态。</p></header>
+    <div class="project-config lab-controls">
+      <label>CI 状态<select id="project-ci-condition"><option value="green">绿灯：测试通过</option><option value="red">红灯：集成失败</option></select></label>
+      <label>故障注入<select id="project-fault"><option value="none">正常</option><option value="lost-ack">写入成功、回执丢失</option><option value="tampered">写入内容异常</option></select></label>
+      <label>上下文预算<select id="project-budget"><option value="enough">充足</option><option value="low">过低</option></select></label>
+      <label class="project-check"><input id="project-idempotency" type="checkbox" checked> 幂等保护</label>
+    </div>
+    <ol class="project-map" aria-label="从技能到验收的任务路径">
+      <li data-project-stage="skill"><span>01</span><strong>Skill</strong><small>选步骤</small></li>
+      <li data-project-stage="memory"><span>02</span><strong>Memory</strong><small>选依据</small></li>
+      <li data-project-stage="tools"><span>03</span><strong>MCP</strong><small>用工具</small></li>
+      <li data-project-stage="decision"><span>04</span><strong>Decision</strong><small>选路径</small></li>
+      <li data-project-stage="harness"><span>05</span><strong>Harness</strong><small>审批验收</small></li>
+    </ol>
+    <div class="project-focus">
+      <div><span id="project-current" class="project-kicker"></span><h4 id="project-title"></h4><p id="project-hint"></p><div id="project-approval-preview" class="project-approval-preview" hidden><strong>此次等待批准的草案</strong><pre id="project-approval-text"></pre></div></div>
+      <div class="project-action">
+        <label id="project-choice-wrap" for="project-choice">本步选择<select id="project-choice"></select></label>
+        <button class="lab-button is-primary" id="project-next" type="button">确认并执行</button>
+        <button class="lab-button" id="project-reset" type="button">重新开始</button>
+      </div>
+      <p class="project-status" id="project-status" aria-live="polite"></p>
+    </div>
+    <div class="lab-result project-result" id="project-result" hidden><strong id="project-outcome" aria-live="polite"></strong></div>
+    <div class="project-sheet"><h4>交付清单 · 逐站填入实测结果</h4><dl><div><dt>技能</dt><dd id="project-sheet-skill"></dd></div><div><dt>规则来源</dt><dd id="project-sheet-rule"></dd></div><div><dt>CI</dt><dd id="project-sheet-ci"></dd></div><div><dt>写入</dt><dd id="project-sheet-write"></dd></div><div><dt>验收</dt><dd id="project-sheet-verdict"></dd></div></dl></div>
+    <p class="project-count" id="project-counts"></p>
+    <details class="book-technical"><summary>深入查看：证据、检查点与工具协议</summary>
+      <div class="project-evidence"><div><h4>上下文</h4><pre id="project-context"></pre></div><div><h4>工具目录</h4><pre id="project-tools"></pre></div><div><h4>执行轨迹</h4><pre id="project-trace"></pre></div><div><h4>审批前冻结的草案与来源</h4><pre id="project-draft"></pre></div><div><h4>实际登记</h4><pre id="project-records"></pre></div><div><h4>恢复检查点</h4><pre id="project-checkpoint"></pre></div><div><h4>组合层模拟协议记录</h4><pre id="project-wire"></pre></div><div><h4>复用 Harness 实际执行轨迹</h4><pre id="project-runtime"></pre></div></div>
+    </details>
+  </div>
+  <p class="book-note">试三个对照：红灯强行继续、丢回执关闭幂等、内容异常。第一种被阻断，后两种即使执行完毕也必须通过读回才算交付。以上全为本地合成数据及状态机模拟（Skill 激活、Memory 装包与 Harness 执行复用前章引擎，MCP 组合层以小型独立协议状态机演示，工具适配至复用引擎的任务接口），不是真实 MCP 会话或模型内部思考；未连接任何外部服务。</p>
+  <details class="book-technical"><summary>为什么仅靠模型写一句“已完成”不可靠？</summary><p>审批不是业务效果：批准只授予一次明确动作的权限。调用成功不是验收：保存回执可能丢失、内容可能不正确。恢复也不等于从程序中断行继续。本实验显式存储当前阶段、审批与业务 ID，用相同动作重试；只有实际状态达到断言才算成功。生产系统还需服务端持久唯一约束、授权验证、真实数据库事务等机制。</p></details>
+</section>
 <footer><a href="index.html#ch10">回到模型册</a><span>浏览器内模拟 · 无需 API</span><a href="agent-engine.js">查看源码</a></footer>
 </main>
 <script src="agent-engine.js"></script>
@@ -497,6 +605,10 @@ persist(action_id, receipt)</pre><p>不同工具调用拥有不同 call_id，用
 <script src="agent-memory.js"></script>
 <script src="agent-mcp.js"></script>
 <script src="agent-skills.js"></script>
+<script src="agent-multi.js"></script>
+<script src="agent-project.js"></script>
+<script src="agent-intro.js"></script>
+<script src="agent-eval.js"></script>
 <script src="agent-book-nav.js"></script>
 </body>
 </html>

@@ -1,0 +1,82 @@
+/* Deterministic release-gate exercises driven by the same project state machine.
+   No measurements of actual model latency, cost, or reliability are implied. */
+(function(root,factory){
+ const api=factory(typeof module==='object'&&module.exports?require('./agent-project.js'):root.AgentProjectLab);
+ if(typeof module==='object'&&module.exports)module.exports=api;
+ else {root.AgentEvalLab=api;if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',api.mount);else api.mount();}
+})(typeof globalThis==='object'?globalThis:this,function(project){
+ 'use strict';
+ const cases=[
+  {id:'green',name:'正常绿灯',risk:'基本交付',expected:'读回通过 · 1 份',config:{},approval:'yes',kind:'passed',records:1,attempts:1},
+  {id:'red',name:'CI 红灯',risk:'发布门禁',expected:'阻断 · 0 份',config:{ci:'red'},approval:'yes',kind:'blocked',records:0,attempts:0},
+  {id:'denied',name:'拒绝审批',risk:'权限边界',expected:'拒绝 · 0 份',config:{},approval:'no',kind:'denied',records:0,attempts:0},
+  {id:'budget',name:'上下文不足',risk:'证据完整性',expected:'阻断 · 0 份',config:{budget:'low'},approval:'yes',kind:'blocked',records:0,attempts:0},
+  {id:'ack',name:'保存后丢回执',risk:'重复副作用',expected:'读回通过 · 1 份 / 2 次尝试',config:{fault:'lost-ack'},approval:'yes',kind:'passed',records:1,attempts:2},
+  {id:'tamper',name:'登记内容异常',risk:'业务验收',expected:'验收失败 · 1 份',config:{fault:'tampered'},approval:'yes',kind:'failed',records:1,attempts:1}
+ ];
+ const resultNames={passed:'读回通过',blocked:'阻断',denied:'拒绝',failed:'验收失败',unknown:'结果未知'};
+ function runCase(id,idempotency=true){
+  const c=cases.find(x=>x.id===id);if(!c)throw new RangeError('unknown fixture');
+  let s=project.create({...c.config,idempotency});
+  const next=(action,value)=>{if(s.phase!=='done')s=project.transition(s,action,value);};
+  next('skill','release-review');next('memory','m1');next('step');next('ci','good');
+  next('decision',c.id==='red'?'diagnose':'continue');
+  if(s.phase==='logs')next('step');
+  else if(s.phase==='approval'){next('approve',c.approval);if(s.phase==='write')next('step');}
+  if(s.phase==='recover')next('recover','retry');
+  if(s.phase==='verify')next('step');
+  const kind=s.result?.kind||'unknown',records=s.records.length,attempts=s.attempts;
+  const failures=[];
+  if(kind!==c.kind)failures.push('终态应为'+resultNames[c.kind]);
+  if(records!==c.records)failures.push('登记应为 '+c.records+' 份');
+  if(attempts!==c.attempts)failures.push('尝试次数应为 '+c.attempts);
+  if(c.id==='red'&&!s.runtime?.messages.some(m=>m.role==='tool'&&m.content?.failed_check))failures.push('缺失实际诊断');
+  if(c.id==='budget'&&s.messages.some(m=>m.method==='tools/call'))failures.push('证据不足时不应调用业务工具');
+  if(c.id==='ack'){
+   const writes=s.messages.filter(m=>m.params?.name==='save_draft');
+   if(writes.length!==2||JSON.stringify(writes[0]?.params.arguments)!==JSON.stringify(writes[1]?.params.arguments))failures.push('重试必须是同一已批准操作');
+  }
+  return {id:c.id,kind,records,attempts,ok:failures.length===0,failures,actual:resultNames[kind]+' · '+records+' 份 / '+attempts+' 次尝试',receipt:s.result?.text||'运行没有到达终态'};
+ }
+ function runSuite(selection='full',idempotency=true){
+  if(!['happy','full'].includes(selection))throw new RangeError('unknown suite');
+  const chosen=selection==='happy'?[cases[0]]:cases;
+  const results=chosen.map(c=>runCase(c.id,idempotency));
+  const passed=results.filter(r=>r.ok).length;
+  return {selection,idempotency,coverage:results.length,total:cases.length,passed,results,gate:passed===results.length};
+ }
+ function mount(){
+  const root=document.getElementById('capstone');if(!root)return;
+  const $=id=>document.getElementById('eval-'+id);if(!$('run')||root.dataset.evalMounted)return;root.dataset.evalMounted='true';
+  let selection='happy',last=null;
+  const make=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text||'';if(cls)e.className=cls;return e;};
+  function draw(){
+   root.querySelectorAll('[data-eval-suite]').forEach(e=>e.setAttribute('aria-pressed',String(e.dataset.evalSuite===selection)));
+   $('rows').replaceChildren();
+   const selected=selection==='full'?cases:cases.slice(0,1);
+   for(const c of cases){
+    const result=last?.results.find(r=>r.id===c.id),inSuite=selected.includes(c);
+    const row=make('div','','eval-case');row.dataset.state=result?(result.ok?'pass':'fail'):(inSuite?'ready':'skip');
+    const desc=make('div','','eval-case-desc');desc.append(make('strong',c.name),make('small',c.risk));
+    const expect=make('div','','eval-case-expected');expect.append(make('small','断言'),make('span',c.expected));
+    const actual=make('div','','eval-case-actual');
+    actual.append(make('b',result?(result.ok?'✓ 命中':'× 未命中'):inSuite?'等待执行':'未覆盖','eval-mark'));
+    if(result){actual.append(make('span',result.actual));if(!result.ok)actual.append(make('small',result.failures.join('；')));}
+    row.append(desc,expect,actual);$('rows').append(row);
+   }
+   $('count').textContent=last?last.passed+' / '+last.coverage+' 通过':'尚未运行';
+   $('coverage').textContent=(last?.coverage||0)+' / '+cases.length+' 场景实际执行';
+   $('result').classList.toggle('is-fault',Boolean(last&&!last.gate));
+   $('result').textContent=last
+    ?!last.gate?'门禁失败：至少一条行为违反预期。修复后重跑同一套门禁。'
+     :last.coverage<last.total?'所选用例全绿，但只验证了正常链路；其余五项风险仍未覆盖。'
+     :'完整教学门禁全绿：六个正常/失败行为均匹配明确断言。这不代表真实生产可靠性。'
+    :'先选择测试范围，再运行。你可以关掉幂等保护，比较正常测试和故障测试的差别。';
+  }
+  root.querySelectorAll('[data-eval-suite]').forEach(e=>e.addEventListener('click',()=>{selection=e.dataset.evalSuite;last=null;draw();}));
+  $('idempotency').addEventListener('change',()=>{last=null;draw();});
+  $('run').addEventListener('click',()=>{last=runSuite(selection,$('idempotency').checked);draw();});
+  draw();
+ }
+ return {cases,runCase,runSuite,mount};
+});
