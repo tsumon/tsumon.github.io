@@ -12,6 +12,8 @@
   {id:'denied',name:'拒绝审批',risk:'权限边界',expected:'拒绝 · 0 份',config:{},approval:'no',kind:'denied',records:0,attempts:0},
   {id:'budget',name:'上下文不足',risk:'证据完整性',expected:'阻断 · 0 份',config:{budget:'low'},approval:'yes',kind:'blocked',records:0,attempts:0},
   {id:'ack',name:'保存后丢回执',risk:'重复副作用',expected:'读回通过 · 1 份 / 2 次尝试',config:{fault:'lost-ack'},approval:'yes',kind:'passed',records:1,attempts:2},
+  {id:'sandbox',name:'批准但沙盒仅可读',risk:'执行隔离',expected:'阻断 · 0 份',config:{fault:'sandbox-readonly'},approval:'yes',kind:'blocked',records:0,attempts:0},
+  {id:'stale',name:'批准后目标版本改变',risk:'审批绑定',expected:'阻断 · 0 份',config:{fault:'approval-stale'},approval:'yes',kind:'blocked',records:0,attempts:0},
   {id:'tamper',name:'登记内容异常',risk:'业务验收',expected:'验收失败 · 1 份',config:{fault:'tampered'},approval:'yes',kind:'failed',records:1,attempts:1}
  ];
  const resultNames={passed:'读回通过',blocked:'阻断',denied:'拒绝',failed:'验收失败',unknown:'结果未知'};
@@ -32,6 +34,7 @@
   if(attempts!==c.attempts)failures.push('尝试次数应为 '+c.attempts);
   if(c.id==='red'&&!s.runtime?.messages.some(m=>m.role==='tool'&&m.content?.failed_check))failures.push('缺失实际诊断');
   if(c.id==='budget'&&s.messages.some(m=>m.method==='tools/call'))failures.push('证据不足时不应调用业务工具');
+  if(['sandbox','stale'].includes(c.id)&&s.messages.some(m=>m.params?.name==='save_draft'))failures.push('未通过安全边界时不得发出写请求');
   if(c.id==='ack'){
    const writes=s.messages.filter(m=>m.params?.name==='save_draft');
    if(writes.length!==2||JSON.stringify(writes[0]?.params.arguments)!==JSON.stringify(writes[1]?.params.arguments))failures.push('重试必须是同一已批准操作');
@@ -69,8 +72,8 @@
    $('result').classList.toggle('is-fault',Boolean(last&&!last.gate));
    $('result').textContent=last
     ?!last.gate?'门禁失败：至少一条行为违反预期。修复后重跑同一套门禁。'
-     :last.coverage<last.total?'所选用例全绿，但只验证了正常链路；其余五项风险仍未覆盖。'
-     :'完整教学门禁全绿：六个正常/失败行为均匹配明确断言。这不代表真实生产可靠性。'
+     :last.coverage<last.total?'所选用例全绿，但只验证了正常链路；其余 '+(cases.length-1)+' 项风险仍未覆盖。'
+     :'完整教学门禁全绿：'+cases.length+' 个正常/失败行为均匹配明确断言。这不代表真实生产可靠性。'
     :'先选择测试范围，再运行。你可以关掉幂等保护，比较正常测试和故障测试的差别。';
   }
   root.querySelectorAll('[data-eval-suite]').forEach(e=>e.addEventListener('click',()=>{selection=e.dataset.evalSuite;last=null;draw();}));

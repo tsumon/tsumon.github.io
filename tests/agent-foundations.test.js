@@ -46,7 +46,7 @@ test('budget and search failure affect actual runtime stop rather than promising
  let s=full(lab.harnessStart('ack-lost',2,true));assert.equal(s.phase,'budget');assert.equal(s.modelCalls,2);
  s=full(lab.harnessStart('persistent',6,true));assert.equal(s.phase,'blocked');assert.equal(s.searchAttempts,2);assert.equal(s.writes,0);
 });
-test('recap answers distinguish six responsibilities',()=>{
+test('recap answers distinguish seven responsibilities',()=>{
  for(const item of lab.recap)assert.equal(lab.checkRecap(item.id,item.answer).correct,true);
  assert.equal(lab.checkRecap('lost-ack','memory').correct,false);
 });

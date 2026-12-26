@@ -123,3 +123,21 @@ test('readback cannot pass when only the provenance changes even if the text mat
  s.runtime.files['release-note.md'].sources=['D1','CI-17'];
  s=p.transition(s,'step');assert.equal(s.result.kind,'failed');assert.match(s.result.text,/来源/);
 });
+
+
+test('sandbox denial blocks a genuinely approved write before any tool request or side effect',()=>{
+ const s=complete({fault:'sandbox-readonly'});assert.equal(s.result.kind,'blocked');assert.match(s.result.text,/运行时权限拒绝/);
+ assert(s.approval&&s.approved);assert.equal(s.records.length,0);assert.equal(s.attempts,0);
+ assert(!s.messages.some(m=>m.params?.name==='save_draft'));
+});
+test('version mutation after approval is rejected by the shared exact action contract',()=>{
+ const s=complete({fault:'approval-stale'});assert.equal(s.result.kind,'blocked');assert.match(s.result.text,/审批绑定.*改变/);
+ assert.equal(s.approval.target.version,'v1');assert.equal(s.target.version,'v2');assert.equal(s.records.length,0);assert.equal(s.attempts,0);
+ assert(!s.messages.some(m=>m.params?.name==='save_draft'));
+});
+test('restoring a different approval cannot retry an existing business action',()=>{
+ let s=untilDecision({fault:'lost-ack'});s=p.transition(s,'decision','continue');s=p.transition(s,'approve','yes');s=p.transition(s,'step');
+ assert.equal(s.phase,'recover');assert.deepEqual(s.checkpoint.authorization,s.approval);
+ const altered=JSON.parse(JSON.stringify(s));altered.checkpoint.authorization.target.branch='release';
+ const blocked=p.transition(altered,'recover','retry');assert.equal(blocked.result.kind,'blocked');assert.equal(blocked.attempts,1);assert.equal(blocked.records.length,1);
+});

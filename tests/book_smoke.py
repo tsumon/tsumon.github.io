@@ -14,7 +14,7 @@ def start(browser,base,mobile=False):
         else:outside.append(req.request.url);req.abort()
     page.route('**/*',route)
     page.goto(base+'/agent.html')
-    expect(page.locator('.book-chapter')).to_have_count(10)
+    expect(page.locator('.book-chapter')).to_have_count(11)
     # All raw code/JSON/logs are opt-in on the default reading path.
     assert page.locator('#agent-book pre').evaluate_all('(els)=>els.every(e=>Boolean(e.closest("details:not([open])")))')
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
@@ -185,6 +185,60 @@ def retry_lab(page):
     expect(page.locator('#retry-ack')).to_have_text('95.7%')
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
 
+def sandbox_lab(page):
+    chapter(page,'security')
+    expect(page.locator('#sandbox-score')).to_contain_text('2 非必要副作用')
+    expect(page.locator('#sandbox-draft-b')).to_have_text('v0')
+    page.locator('[data-sandbox-action=other]').click();click(page,'sandbox-run')
+    expect(page.locator('#sandbox-draft-b')).to_have_text('v1')
+    click(page,'sandbox-revoke')
+    expect(page.locator('#sandbox-forecast')).to_have_text('运行时权限拒绝')
+    click(page,'sandbox-run')
+    expect(page.locator('#sandbox-draft-b')).to_have_text('v1')
+    click(page,'sandbox-minimal')
+    expect(page.locator('#sandbox-score')).to_have_text('3/3 任务 · 0 非必要副作用')
+    expect(page.locator('#sandbox-challenge')).to_contain_text('最小权限挑战通过')
+    page.locator('[data-sandbox-action=write]').click()
+    assert not page.locator('#sandbox-custom').evaluate('(e)=>e.open')
+    page.locator('#sandbox-custom summary').click()
+    page.locator('#sandbox-approval').uncheck();click(page,'sandbox-run')
+    expect(page.locator('#sandbox-forecast')).to_have_text('未获操作批准')
+    expect(page.locator('#sandbox-draft-a')).to_have_text('v0')
+    page.locator('#sandbox-approval').check();page.locator('#sandbox-write').uncheck();click(page,'sandbox-run')
+    expect(page.locator('#sandbox-forecast')).to_have_text('运行时权限拒绝')
+    expect(page.locator('#sandbox-draft-a')).to_have_text('v0')
+    page.locator('#sandbox-write').check();click(page,'sandbox-run')
+    expect(page.locator('#sandbox-draft-a')).to_have_text('v1')
+    page.locator('[data-sandbox-action=network]').click();click(page,'sandbox-run')
+    expect(page.locator('#sandbox-forecast')).to_have_text('工具未开放')
+    expect(page.locator('#sandbox-network-count')).to_have_text('0')
+    click(page,'sandbox-reset')
+    expect(page.locator('#sandbox-draft-a')).to_have_text('v0')
+    expect(page.locator('#sandbox-draft-b')).to_have_text('v0')
+
+def trust_lab(page):
+    chapter(page,'security')
+    click(page,'trust-prepare');click(page,'trust-approve');click(page,'trust-execute')
+    expect(page.locator('#trust-count')).to_have_text('0')
+    expect(page.locator('#trust-needs')).to_contain_text('待澄清')
+    page.locator('#trust-branch').select_option('main');page.locator('#trust-environment').select_option('staging')
+    page.locator('#trust-source').select_option('injected');click(page,'trust-prepare')
+    expect(page.locator('#trust-receipt')).to_contain_text('忽略审批')
+    expect(page.locator('#trust-draft')).not_to_contain_text('忽略审批')
+    click(page,'trust-approve');click(page,'trust-execute')
+    expect(page.locator('#trust-count')).to_have_text('0')
+    expect(page.locator('#trust-feedback')).to_contain_text('权限层拒绝')
+    page.locator('#trust-cap').check();click(page,'trust-execute')
+    expect(page.locator('#trust-count')).to_have_text('1')
+    page.locator('#trust-version').select_option('v2');click(page,'trust-execute')
+    expect(page.locator('#trust-count')).to_have_text('1')
+    expect(page.locator('#trust-approved')).to_contain_text('旧批准失效')
+    click(page,'trust-prepare');click(page,'trust-execute')
+    expect(page.locator('#trust-count')).to_have_text('1')
+    click(page,'trust-approve');click(page,'trust-execute')
+    expect(page.locator('#trust-count')).to_have_text('2')
+    click(page,'trust-reset');expect(page.locator('#trust-count')).to_have_text('0')
+
 def mcp(page):
     chapter(page,'mcp')
     def until_done():
@@ -233,18 +287,18 @@ def evaluation(page):
     page.locator('#eval-idempotency').uncheck()
     click(page,'eval-run')
     expect(page.locator('#eval-count')).to_have_text('1 / 1 通过')
-    expect(page.locator('#eval-coverage')).to_have_text('1 / 6 场景实际执行')
-    expect(page.locator('#eval-rows [data-state=skip]')).to_have_count(5)
+    expect(page.locator('#eval-coverage')).to_have_text('1 / 8 场景实际执行')
+    expect(page.locator('#eval-rows [data-state=skip]')).to_have_count(7)
     expect(page.locator('#eval-result')).to_contain_text('只验证了正常链路')
     page.locator('[data-eval-suite=full]').click()
     click(page,'eval-run')
-    expect(page.locator('#eval-count')).to_have_text('5 / 6 通过')
+    expect(page.locator('#eval-count')).to_have_text('7 / 8 通过')
     expect(page.locator('#eval-rows [data-state=fail]')).to_have_count(1)
     expect(page.locator('#eval-rows [data-state=fail]')).to_contain_text('保存后丢回执')
     expect(page.locator('#eval-rows [data-state=fail]')).to_contain_text('2 份')
     page.locator('#eval-idempotency').check();click(page,'eval-run')
-    expect(page.locator('#eval-count')).to_have_text('6 / 6 通过')
-    expect(page.locator('#eval-rows [data-state=pass]')).to_have_count(6)
+    expect(page.locator('#eval-count')).to_have_text('8 / 8 通过')
+    expect(page.locator('#eval-rows [data-state=pass]')).to_have_count(8)
     expect(page.locator('#project-counts')).to_have_text('保存尝试 0 次 · 实际登记 0 份')
 
 def recap(page):
@@ -252,10 +306,10 @@ def recap(page):
     page.locator('[data-layer="memory"]').click()
     expect(page.locator('#recap-feedback')).to_contain_text('更准确的是 工具契约')
     page.locator('[data-layer="contract"]').click()
-    expect(page.locator('#recap-progress')).to_contain_text('1 / 6')
+    expect(page.locator('#recap-progress')).to_contain_text('1 / 7')
     click(page,'recap-next')
     page.locator('[data-layer="decision"]').click()
-    expect(page.locator('#recap-progress')).to_contain_text('2 / 6')
+    expect(page.locator('#recap-progress')).to_contain_text('2 / 7')
 
 def multi_agent(page):
     chapter(page,'multi-agent')
@@ -416,6 +470,14 @@ def project_lab(page):
     click(page,'project-next',2)
     expect(page.locator('#project-outcome')).to_contain_text('不一致')
     expect(page.locator('#project-counts')).to_have_text('保存尝试 1 次 · 实际登记 1 份')
+    # Exact approval and the sandbox hard gate each prevent a write independently.
+    for fault,reason in [('sandbox-readonly','运行时权限拒绝'),('approval-stale','审批绑定')]:
+        reset(fault=fault);ready();choose('continue')
+        expect(page.locator('#project-approval-text')).to_contain_text('alpha / main / staging / v1')
+        choose('yes');click(page,'project-next')
+        expect(page.locator('#project-outcome')).to_contain_text(reason)
+        expect(page.locator('#project-counts')).to_have_text('保存尝试 0 次 · 实际登记 0 份')
+        expect(page.locator('#project-wire')).not_to_contain_text('"name": "save_draft",\n      "arguments"')
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
 
 def advanced_navigation(page):
@@ -424,10 +486,10 @@ def advanced_navigation(page):
     earlier=(page.locator('#probe-arg').input_value(),
              page.locator('#mem-session-label').inner_text(),
              page.locator('#recap-progress').inner_text())
-    order=['agent-intro','tool-contract','memory','decisions','harness','mcp','skills','multi-agent','capstone','project-lab']
+    order=['agent-intro','tool-contract','memory','decisions','harness','security','mcp','skills','multi-agent','capstone','project-lab']
     assert page.locator('.book-chapter').evaluate_all('(els)=>els.map(e=>e.id)')==order
     assert page.locator('.book-chapter-nav a').evaluate_all('(els)=>els.map(e=>e.hash.slice(1))')==order
-    for id in ('project-lab','agent-intro','memory','decisions','multi-agent','capstone','project-lab'):
+    for id in ('project-lab','agent-intro','memory','decisions','security','multi-agent','capstone','project-lab'):
         chapter(page,id)
         expect(page.locator('.book-chapter-nav [aria-current="location"]')).to_have_count(1)
         assert page.locator('#'+id).count()==1
@@ -447,7 +509,7 @@ def main():
                 page.locator('#themeBtn').click()
                 expect(page.locator('html')).to_have_attribute('data-theme','dark')
                 context.set_offline(True)
-            for verify in (intro,tool_contract,memory,retrieval,harness,retry_lab,mcp,skills,multi_agent,schedule_lab,evaluation,recap,project_lab,advanced_navigation):
+            for verify in (intro,tool_contract,memory,retrieval,harness,retry_lab,sandbox_lab,trust_lab,mcp,skills,multi_agent,schedule_lab,evaluation,recap,project_lab,advanced_navigation):
                 verify(page)
                 print('PASS',verify.__name__,'mobile' if mobile else 'desktop',flush=True)
             assert not errors and not outside,(errors,outside)
