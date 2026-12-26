@@ -14,7 +14,7 @@ def start(browser,base,mobile=False):
         else:outside.append(req.request.url);req.abort()
     page.route('**/*',route)
     page.goto(base+'/agent.html')
-    expect(page.locator('.book-chapter')).to_have_count(11)
+    expect(page.locator('.book-chapter')).to_have_count(12)
     # All raw code/JSON/logs are opt-in on the default reading path.
     assert page.locator('#agent-book pre').evaluate_all('(els)=>els.every(e=>Boolean(e.closest("details:not([open])")))')
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
@@ -239,6 +239,60 @@ def trust_lab(page):
     expect(page.locator('#trust-count')).to_have_text('2')
     click(page,'trust-reset');expect(page.locator('#trust-count')).to_have_text('0')
 
+def durable_lab(page):
+    chapter(page,'durable')
+    # Actual default recovered run: stable action produced exactly one record.
+    expect(page.locator('#durable-status')).to_have_text('已读回验收')
+    expect(page.locator('#durable-writes')).to_have_text('1')
+    assert int(page.locator('#durable-replayed').inner_text())>0
+    expect(page.locator('#durable-key-events')).to_contain_text('故障后恢复')
+    expect(page.locator('#durable-key-events')).to_contain_text('按ID去重')
+    old_svg=page.locator('#durable-timeline').inner_html()
+    page.locator('#durable-idempotency').uncheck()
+    expect(page.locator('#durable-status')).to_have_text('流程阻断')
+    expect(page.locator('#durable-writes')).to_have_text('2')
+    assert page.locator('#durable-timeline').inner_html()!=old_svg
+    page.locator('#durable-idempotency').check()
+    page.locator('#durable-period').press('Home')
+    expect(page.locator('#durable-period-value')).to_have_text('1')
+    assert int(page.locator('#durable-replayed').inner_text())<6
+    # Cancel immediately before vs after the simulated commit (no crash).
+    page.locator('#durable-crash').press('Home')
+    def slider(id,value):
+        page.locator('#'+id).evaluate('(e,v)=>{e.value=v;e.dispatchEvent(new Event("input",{bubbles:true}));}',str(value))
+    slider('durable-cancel',6)
+    expect(page.locator('#durable-status')).to_have_text('已取消')
+    expect(page.locator('#durable-writes')).to_have_text('0')
+    slider('durable-cancel',7)
+    expect(page.locator('#durable-status')).to_have_text('已取消')
+    expect(page.locator('#durable-writes')).to_have_text('1')
+    expect(page.locator('#durable-conclusion')).to_contain_text('取消不是回滚')
+    click(page,'durable-reset');expect(page.locator('#durable-status')).to_have_text('已读回验收')
+
+def stream_lab(page):
+    chapter(page,'durable')
+    def slider(id,value):
+        page.locator('#'+id).evaluate('(e,v)=>{e.value=v;e.dispatchEvent(new Event("input",{bubbles:true}));}',str(value))
+    slider('stream-now',6)
+    expect(page.locator('#stream-connection')).to_have_text('客户端已断线')
+    expect(page.locator('#stream-server-ledger')).to_have_text('1')
+    assert int(page.locator('#stream-missed-count').inner_text())>0
+    slider('stream-now',10)
+    expect(page.locator('#stream-connection')).to_have_text('已重连')
+    expect(page.locator('#stream-missed-count')).to_have_text('0')
+    count=int(page.locator('#stream-client-count').inner_text());duplicates=int(page.locator('#stream-duplicate-count').inner_text());assert duplicates>0
+    page.locator('#stream-dedup').uncheck()
+    expect(page.locator('#stream-client-count')).to_have_text(str(count+duplicates))
+    expect(page.locator('#stream-server-ledger')).to_have_text('1')
+    page.locator('#stream-cancel-on').check();slider('stream-cancel',6)
+    expect(page.locator('#stream-server-status')).to_have_text('已取消')
+    expect(page.locator('#stream-server-ledger')).to_have_text('0')
+    slider('stream-cancel',7)
+    expect(page.locator('#stream-server-status')).to_have_text('已取消')
+    expect(page.locator('#stream-server-ledger')).to_have_text('1')
+    expect(page.locator('#stream-explanation')).to_contain_text('不会因此自动回滚')
+    click(page,'stream-reset');expect(page.locator('#stream-server-status')).to_have_text('已读回验收')
+
 def mcp(page):
     chapter(page,'mcp')
     def until_done():
@@ -287,18 +341,19 @@ def evaluation(page):
     page.locator('#eval-idempotency').uncheck()
     click(page,'eval-run')
     expect(page.locator('#eval-count')).to_have_text('1 / 1 通过')
-    expect(page.locator('#eval-coverage')).to_have_text('1 / 8 场景实际执行')
-    expect(page.locator('#eval-rows [data-state=skip]')).to_have_count(7)
+    expect(page.locator('#eval-coverage')).to_have_text('1 / 10 场景实际执行')
+    expect(page.locator('#eval-rows [data-state=skip]')).to_have_count(9)
     expect(page.locator('#eval-result')).to_contain_text('只验证了正常链路')
     page.locator('[data-eval-suite=full]').click()
     click(page,'eval-run')
-    expect(page.locator('#eval-count')).to_have_text('7 / 8 通过')
-    expect(page.locator('#eval-rows [data-state=fail]')).to_have_count(1)
-    expect(page.locator('#eval-rows [data-state=fail]')).to_contain_text('保存后丢回执')
-    expect(page.locator('#eval-rows [data-state=fail]')).to_contain_text('2 份')
+    expect(page.locator('#eval-count')).to_have_text('8 / 10 通过')
+    expect(page.locator('#eval-rows [data-state=fail]')).to_have_count(2)
+    expect(page.locator('#eval-rows [data-state=fail]').first).to_contain_text('保存后丢回执')
+    expect(page.locator('#eval-rows [data-state=fail]').last).to_contain_text('写入后进程崩溃')
+    expect(page.locator('#eval-rows [data-state=fail]').last).to_contain_text('2 份')
     page.locator('#eval-idempotency').check();click(page,'eval-run')
-    expect(page.locator('#eval-count')).to_have_text('8 / 8 通过')
-    expect(page.locator('#eval-rows [data-state=pass]')).to_have_count(8)
+    expect(page.locator('#eval-count')).to_have_text('10 / 10 通过')
+    expect(page.locator('#eval-rows [data-state=pass]')).to_have_count(10)
     expect(page.locator('#project-counts')).to_have_text('保存尝试 0 次 · 实际登记 0 份')
 
 def recap(page):
@@ -306,10 +361,10 @@ def recap(page):
     page.locator('[data-layer="memory"]').click()
     expect(page.locator('#recap-feedback')).to_contain_text('更准确的是 工具契约')
     page.locator('[data-layer="contract"]').click()
-    expect(page.locator('#recap-progress')).to_contain_text('1 / 7')
+    expect(page.locator('#recap-progress')).to_contain_text('1 / 8')
     click(page,'recap-next')
     page.locator('[data-layer="decision"]').click()
-    expect(page.locator('#recap-progress')).to_contain_text('2 / 7')
+    expect(page.locator('#recap-progress')).to_contain_text('2 / 8')
 
 def multi_agent(page):
     chapter(page,'multi-agent')
@@ -486,10 +541,10 @@ def advanced_navigation(page):
     earlier=(page.locator('#probe-arg').input_value(),
              page.locator('#mem-session-label').inner_text(),
              page.locator('#recap-progress').inner_text())
-    order=['agent-intro','tool-contract','memory','decisions','harness','security','mcp','skills','multi-agent','capstone','project-lab']
+    order=['agent-intro','tool-contract','memory','decisions','harness','security','durable','mcp','skills','multi-agent','capstone','project-lab']
     assert page.locator('.book-chapter').evaluate_all('(els)=>els.map(e=>e.id)')==order
     assert page.locator('.book-chapter-nav a').evaluate_all('(els)=>els.map(e=>e.hash.slice(1))')==order
-    for id in ('project-lab','agent-intro','memory','decisions','security','multi-agent','capstone','project-lab'):
+    for id in ('project-lab','agent-intro','memory','decisions','security','durable','multi-agent','capstone','project-lab'):
         chapter(page,id)
         expect(page.locator('.book-chapter-nav [aria-current="location"]')).to_have_count(1)
         assert page.locator('#'+id).count()==1
@@ -509,7 +564,7 @@ def main():
                 page.locator('#themeBtn').click()
                 expect(page.locator('html')).to_have_attribute('data-theme','dark')
                 context.set_offline(True)
-            for verify in (intro,tool_contract,memory,retrieval,harness,retry_lab,sandbox_lab,trust_lab,mcp,skills,multi_agent,schedule_lab,evaluation,recap,project_lab,advanced_navigation):
+            for verify in (intro,tool_contract,memory,retrieval,harness,retry_lab,sandbox_lab,trust_lab,durable_lab,stream_lab,mcp,skills,multi_agent,schedule_lab,evaluation,recap,project_lab,advanced_navigation):
                 verify(page)
                 print('PASS',verify.__name__,'mobile' if mobile else 'desktop',flush=True)
             assert not errors and not outside,(errors,outside)

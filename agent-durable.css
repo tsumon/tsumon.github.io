@@ -1,0 +1,27 @@
+#durable-lab .durable-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem 1rem;margin:.8rem 0}
+#durable-lab .durable-controls label{display:block;color:var(--muted);font-size:.85rem}
+#durable-lab .durable-controls strong{color:var(--pine);font-family:var(--mono)}
+#durable-lab input[type=range]{display:block;width:100%;accent-color:var(--pine)}
+#durable-lab input[type=checkbox]{accent-color:var(--pine)}
+#durable-lab .durable-options{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+#durable-lab .durable-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.55rem;margin:.8rem 0}
+#durable-lab .durable-stats>div{display:grid;gap:.25rem;padding:.65rem;border:1px solid var(--line);background:var(--paper);border-radius:.55rem}
+#durable-lab .durable-stats small{color:var(--muted);font-size:.72rem}
+#durable-lab .durable-stats strong{color:var(--pine);font:650 1.1rem var(--mono);overflow-wrap:anywhere}
+#durable-lab .durable-picture{margin:.7rem 0;padding:.55rem;border:1px solid var(--line);border-radius:.65rem;background:var(--paper)}
+#durable-lab svg{display:block;width:100%;height:auto}
+#durable-lab .durable-label{font:11px var(--sans);fill:var(--ink)}
+#durable-lab .durable-tick{font:10px var(--mono);fill:var(--muted)}
+#durable-lab .durable-gridline{stroke:var(--line);stroke-width:1}
+#durable-lab .durable-bar{fill:var(--pine);opacity:.7}
+#durable-lab .durable-bar-interrupted{stroke:var(--fault);fill:var(--fault-pale);stroke-dasharray:3 2}
+#durable-lab .durable-marker{stroke:var(--paper);stroke-width:1.5;fill:var(--pine)}
+#durable-lab .durable-crash,#durable-lab .durable-cancel,#durable-lab .durable-blocked{fill:var(--fault)}
+#durable-lab .durable-restore,#durable-lab .durable-deduplicate{fill:var(--path);stroke:var(--pine)}
+#durable-lab .durable-fault-line{stroke:var(--fault);stroke-dasharray:4 3}
+#durable-lab figcaption{color:var(--muted);font-size:.75rem;margin-top:.4rem}
+#durable-lab pre{max-height:15rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.75rem}
+#durable-lab :focus-visible{outline:2px solid var(--pine);outline-offset:3px}
+@media(max-width:560px){#durable-lab .durable-stats{grid-template-columns:repeat(2,minmax(0,1fr))}#durable-lab .durable-picture{padding:.2rem}#durable-lab .durable-label{font-size:13px}#durable-lab .durable-tick{font-size:11px}}
+
+#durable-lab #durable-key-events{font-size:.8rem;color:var(--muted);line-height:1.6;margin:.45rem 0 .75rem;overflow-wrap:anywhere}

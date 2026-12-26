@@ -1,10 +1,10 @@
 /* Deterministic release-gate exercises driven by the same project state machine.
    No measurements of actual model latency, cost, or reliability are implied. */
 (function(root,factory){
- const api=factory(typeof module==='object'&&module.exports?require('./agent-project.js'):root.AgentProjectLab);
+ const api=factory(typeof module==='object'&&module.exports?require('./agent-project.js'):root.AgentProjectLab,typeof module==='object'&&module.exports?require('./agent-durable.js'):root.AgentDurable);
  if(typeof module==='object'&&module.exports)module.exports=api;
  else {root.AgentEvalLab=api;if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',api.mount);else api.mount();}
-})(typeof globalThis==='object'?globalThis:this,function(project){
+})(typeof globalThis==='object'?globalThis:this,function(project,durable){
  'use strict';
  const cases=[
   {id:'green',name:'正常绿灯',risk:'基本交付',expected:'读回通过 · 1 份',config:{},approval:'yes',kind:'passed',records:1,attempts:1},
@@ -14,11 +14,24 @@
   {id:'ack',name:'保存后丢回执',risk:'重复副作用',expected:'读回通过 · 1 份 / 2 次尝试',config:{fault:'lost-ack'},approval:'yes',kind:'passed',records:1,attempts:2},
   {id:'sandbox',name:'批准但沙盒仅可读',risk:'执行隔离',expected:'阻断 · 0 份',config:{fault:'sandbox-readonly'},approval:'yes',kind:'blocked',records:0,attempts:0},
   {id:'stale',name:'批准后目标版本改变',risk:'审批绑定',expected:'阻断 · 0 份',config:{fault:'approval-stale'},approval:'yes',kind:'blocked',records:0,attempts:0},
-  {id:'tamper',name:'登记内容异常',risk:'业务验收',expected:'验收失败 · 1 份',config:{fault:'tampered'},approval:'yes',kind:'failed',records:1,attempts:1}
+  {id:'tamper',name:'登记内容异常',risk:'业务验收',expected:'验收失败 · 1 份',config:{fault:'tampered'},approval:'yes',kind:'failed',records:1,attempts:1},
+  {id:'restart',engine:'durable',name:'写入后进程崩溃',risk:'持久恢复',expected:'读回通过 · 1 份 / 2 次尝试',config:{checkpointEvery:6,crashAt:7},kind:'passed',records:1,attempts:2},
+  {id:'cancel',engine:'durable',name:'写入后服务端取消',risk:'取消语义',expected:'已取消 · 1 份 / 尚未验收',config:{cancelAt:7},kind:'cancelled',records:1,attempts:1}
  ];
- const resultNames={passed:'读回通过',blocked:'阻断',denied:'拒绝',failed:'验收失败',unknown:'结果未知'};
+ const resultNames={passed:'读回通过',blocked:'阻断',denied:'拒绝',failed:'验收失败',unknown:'结果未知',cancelled:'已取消'};
  function runCase(id,idempotency=true){
   const c=cases.find(x=>x.id===id);if(!c)throw new RangeError('unknown fixture');
+  if(c.engine==='durable'){
+   const run=durable.simulate({...c.config,idempotency}),end=run.actualEndState;
+   const kind=end.status==='done'&&end.verified?'passed':end.status==='cancelled'?'cancelled':end.status==='blocked'?'failed':'unknown';
+   const records=run.ledger.length,attempts=end.attempts.write||0,failures=[];
+   if(kind!==c.kind)failures.push('终态应为'+resultNames[c.kind]);
+   if(records!==c.records)failures.push('外部账本应为 '+c.records+' 份');
+   if(attempts!==c.attempts)failures.push('写入尝试应为 '+c.attempts+' 次');
+   if(c.id==='restart'&&(!end.verified||!run.events.some(e=>e.type==='restore')||run.events.filter(e=>e.type==='deduplicate').length!==1))failures.push('恢复后必须按相同业务 ID 去重并完成读回');
+   if(c.id==='cancel'&&(end.verified||!run.events.some(e=>e.type==='commit')||run.events.at(-1)?.type!=='cancel'))failures.push('取消应保留既有写入，不能冒充读回成功');
+   return {id:c.id,kind,records,attempts,ok:failures.length===0,failures,actual:resultNames[kind]+' · '+records+' 份 / '+attempts+' 次尝试'+(kind==='cancelled'?' · 尚未验收':''),receipt:'真实模拟终态 '+end.status+' · 读回'+(end.verified?'通过':'未完成')};
+  }
   let s=project.create({...c.config,idempotency});
   const next=(action,value)=>{if(s.phase!=='done')s=project.transition(s,action,value);};
   next('skill','release-review');next('memory','m1');next('step');next('ci','good');

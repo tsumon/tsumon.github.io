@@ -262,7 +262,7 @@ body{font-size:16px;line-height:1.75;}
  .book-chapter-nav .book-nav-label{display:block;padding:12px 10px 3px;font:600 11px/1.5 var(--sans);color:var(--muted);letter-spacing:.02em;}
  .book-chapter-nav .book-nav-label:first-of-type{padding-top:0;}
 }
-#agent-book .book-roadmap{grid-template-columns:repeat(8,minmax(0,1fr));}
+#agent-book .book-roadmap{grid-template-columns:repeat(9,minmax(0,1fr));}
 #agent-book .arch-security-link{display:flex;justify-content:space-between;align-items:baseline;gap:5px;flex-wrap:wrap;margin-top:10px;padding:8px 4px 0;border-top:1px solid var(--line);font-size:11px;color:var(--muted);text-decoration:none;}
 #agent-book .arch-security-link b{font-size:12px;color:var(--pine);}
 #agent-book .arch-security-link:hover b{text-decoration:underline;}

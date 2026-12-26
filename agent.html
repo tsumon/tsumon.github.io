@@ -20,6 +20,8 @@
 <link rel="stylesheet" href="agent-readability.css">
 <link rel="stylesheet" href="agent-sandbox.css">
 <link rel="stylesheet" href="agent-trust.css">
+<link rel="stylesheet" href="agent-durable.css">
+<link rel="stylesheet" href="agent-stream.css">
 <script>
   (function () { let theme; try { theme = localStorage.getItem('theme'); } catch (_) {}
     document.documentElement.dataset.theme = theme === 'dark' ? 'dark' : 'light'; })();
@@ -36,8 +38,8 @@
 </header>
 <div class="book-chapter-nav"><nav aria-label="Agent 工程章节">
   <span class="book-nav-label">基础认知</span><a href="#agent-intro"><b>01</b>Agent 是什么</a><a href="#tool-contract"><b>02</b>工具契约</a><a href="#memory"><b>03</b>上下文与记忆</a>
-  <a href="#decisions"><b>04</b>决策范式</a><span class="book-nav-label">工程能力</span><a href="#harness"><b>05</b>Harness</a><a href="#security"><b>06</b>安全与沙盒</a><a href="#mcp"><b>07</b>MCP</a><a href="#skills"><b>08</b>Skills</a>
-  <span class="book-nav-label">协作与交付</span><a href="#multi-agent"><b>09</b>多 Agent</a><a href="#capstone"><b>10</b>评测与诊断</a><a href="#project-lab"><b>11</b>组合实战</a>
+  <a href="#decisions"><b>04</b>决策范式</a><span class="book-nav-label">工程能力</span><a href="#harness"><b>05</b>Harness</a><a href="#security"><b>06</b>安全与沙盒</a><a href="#durable"><b>07</b>持久执行与流式</a><a href="#mcp"><b>08</b>MCP</a><a href="#skills"><b>09</b>Skills</a>
+  <span class="book-nav-label">协作与交付</span><a href="#multi-agent"><b>10</b>多 Agent</a><a href="#capstone"><b>11</b>评测与诊断</a><a href="#project-lab"><b>12</b>组合实战</a>
 </nav></div>
 <main id="agent-book">
   <section class="book-home" id="book-hero">
@@ -47,7 +49,7 @@
         <h1>看得见的<br><em>Agent 工程</em></h1>
         <p class="home-lead">模型会生成文字。如果它还要查资料、调工具、修改状态，并从失败中恢复，周围需要一套什么系统？从一个真实可执行的教学任务，把每个机制拆开看，再装回去。</p>
         <div class="home-actions"><a href="#agent-intro">从第一章开始 →</a><a href="#lab">体验三种决策方式</a></div>
-        <p class="home-meta">十一个递进章节 · 单机制实验与组合实战 · 浏览器内离线模拟，无需 API</p>
+        <p class="home-meta">十二个递进章节 · 单机制实验与组合实战 · 浏览器内离线模拟，无需 API</p>
       </div>
       <div class="book-architecture" aria-label="Agent 工程架构与各章节链接">
         <div class="arch-label"><span>一个 Agent 的系统剖面</span><span>点任一层深入</span></div>
@@ -63,22 +65,24 @@
           <a href="#agent-intro" class="arch-box arch-result"><b>Observation</b><span>真实结果再输入</span></a>
         </div>
         <a href="#security" class="arch-security-link"><b>执行安全边界</b><span>本地沙盒 · 远端服务各自授权 →</span></a>
+        <a href="#durable" class="arch-security-link"><b>持久运行与事件流</b><span>检查点 · 副作用 · 客户端重连 →</span></a>
       </div>
     </div>
     <div class="book-roadmap" aria-label="基础原理与能力">
       <a href="#agent-intro"><small>01</small><b>回答与行动</b><span>Agent 是什么</span></a>
-      <a href="#tool-contract"><small>02</small><b>请求不等于执行</b><span>参数与回执</span></a>
-      <a href="#memory"><small>03</small><b>下一轮看见什么</b><span>上下文与记忆</span></a>
-      <a href="#decisions"><small>04</small><b>谁决定下一步</b><span>三种决策范式</span></a>
-      <a href="#harness"><small>05</small><b>失败了怎么办</b><span>预算、审批、恢复</span></a>
+      <a href="#tool-contract"><small>02</small><b>请求≠执行</b><span>参数与回执</span></a>
+      <a href="#memory"><small>03</small><b>下一轮看什么</b><span>上下文与记忆</span></a>
+      <a href="#decisions"><small>04</small><b>谁定下一步</b><span>三种决策范式</span></a>
+      <a href="#harness"><small>05</small><b>失败怎么办</b><span>预算 · 恢复</span></a>
       <a href="#security"><small>06</small><b>什么不该执行</b><span>授权与执行隔离</span></a>
-      <a href="#mcp"><small>07</small><b>工具怎样接入</b><span>协议与权限</span></a>
-      <a href="#skills"><small>08</small><b>怎样复用流程</b><span>按需激活技能</span></a>
+      <a href="#durable"><small>07</small><b>断线还能继续</b><span>检查点与事件</span></a>
+      <a href="#mcp"><small>08</small><b>工具怎么接</b><span>协议与权限</span></a>
+      <a href="#skills"><small>09</small><b>流程怎么复用</b><span>按需激活技能</span></a>
     </div>
     <div class="book-advanced-route" aria-label="协作、验收与组合">
-      <a href="#multi-agent"><small>09 / 分工</small><b>多个 Agent 如何协作</b><span>任务交接与合流 →</span></a>
-      <a href="#capstone"><small>10 / 评测</small><b>怎么证明改动有效</b><span>真实门禁与诊断 →</span></a>
-      <a href="#project-lab"><small>11 / 组装</small><b>把能力连成一个项目</b><span>从任务到可核验交付 →</span></a>
+      <a href="#multi-agent"><small>10 / 分工</small><b>多个 Agent 如何协作</b><span>任务交接与合流 →</span></a>
+      <a href="#capstone"><small>11 / 评测</small><b>怎么证明改动有效</b><span>真实门禁与诊断 →</span></a>
+      <a href="#project-lab"><small>12 / 组装</small><b>把能力连成一个项目</b><span>从任务到可核验交付 →</span></a>
     </div>
   </section>
 
@@ -93,7 +97,7 @@
 <div class="ai-packets"><div><b>工具请求</b><p id="ai-request">—</p></div><div><b>工具回执</b><p id="ai-receipt">—</p></div></div>
 <div class="ai-context"><b>模型此刻真正可见的上下文</b><p id="ai-context"></p></div><div class="lab-result ai-answer" aria-live="polite"><b>最后回答</b><p id="ai-answer"></p></div></div>
 <div class="book-note"><b>先预测，再点击</b> 当工具已经执行，但还没把回执交给模型时，模型知道结果吗？对比上下文框的内容，你会发现「执行成功」与「模型收到信息」是两个阶段。换回没有工具的普通问答，模型应诚实说不知道。</div>
-<div class="book-technical"><h3>全卷的心智地图</h3><p>任务进来 → 模型根据上下文提出动作 → 运行框架校验并执行 → 新观察进入上下文 → 模型继续判断或结束。Agent 的灵活性来自下一轮可以根据观察改变行动；它不意味着所有任务都必须开放循环。固定流程也可以使用模型，而可靠执行需要明确的运行规则。</p><p><strong>接下来：</strong> 工具契约让动作可执行，上下文与记忆决定模型可见什么，决策策略选择下一步，Harness 约束实际运行，安全边界限制权限与执行环境，MCP 和 Skills 扩展能力，多个 Agent 则进一步分工；最后用评测和端到端实验检验它们。</p></div>
+<div class="book-technical"><h3>全卷的心智地图</h3><p>任务进来 → 模型根据上下文提出动作 → 运行框架校验并执行 → 新观察进入上下文 → 模型继续判断或结束。Agent 的灵活性来自下一轮可以根据观察改变行动；它不意味着所有任务都必须开放循环。固定流程也可以使用模型，而可靠执行需要明确的运行规则。</p><p><strong>接下来：</strong> 工具契约让动作可执行，上下文与记忆决定模型可见什么，决策策略选择下一步，Harness 约束实际运行，安全边界限制实际权限，持久执行保证可恢复，MCP 和 Skills 扩展能力，多个 Agent 则进一步分工；最后用评测和端到端实验检验它们。</p></div>
 </section>
 
 <section id="tool-contract" class="book-chapter">
@@ -482,12 +486,47 @@ persist(action_id, receipt)</pre><p>真实系统还需把幂等状态和副作�
 </div>
   <!-- trust.fragment:end -->
   <div class="book-technical"><h3>谁来约束谁？</h3><p>最小权限先由身份和任务决定，运行框架绑定具体动作及审批，执行环境限制实际文件、网络或进程能力。工具返回的文字只是数据，不能自行改变前面的权限。沙盒也不等于业务授权：有写权限仍不代表可以写这份特定草案。</p><p>真正的生产系统需在可信服务层再次验证身份和权限，并把敏感凭据留在受信运行环境；远端 MCP 服务的授权与隔离需要在远端独立实施。本章是离线权限演算，不是在浏览器里运行操作系统沙盒。批准指纹只是对具体动作的稳定序列化；真实批准还必须由可信端存储、校验身份与使用范围，不能由模型自己构造。</p></div>
-  <p class="book-transition">边界确定后，再来接入新的能力：怎样让不同应用发现并调用外部工具？</p>
+  <p class="book-transition">动作被允许以后，任务可能运行很久。服务重启或用户断线时，哪些进度与副作用必须保留下来？</p>
+</section>
+
+<section id="durable" class="book-chapter">
+  <header class="chapter-header"><span class="chapter-kicker">07 / DURABLE EXECUTION &amp; STREAMING</span><h2>运行可以中断，任务仍然需要可恢复</h2><p class="book-intro">任务状态、真实业务写入、客户端显示不是同一件事。<a href="#durable-lab">拖动检查点与故障时刻</a>，看恢复时会重做什么；再模拟断线与取消，区分后台与屏幕。</p></header>
+  <!-- durable.fragment:start -->
+<div class="book-lab" id="durable-lab">
+ <header class="book-lab-header"><p class="chapter-kicker">实验 · 持久执行</p><h3>进程倒下，任务从哪里继续？</h3><p>规则和 CI 并行读取；证据合并、批准、写入草稿、读回验收。拖动检查点间隔和故障时间，看哪些节点被重跑、哪些业务结果仍然存在。</p></header>
+ <div class="durable-controls">
+  <label for="durable-period">每完成 <strong id="durable-period-value"></strong> 个节点落检查点<input type="range" id="durable-period" min="1" max="6" value="4"></label>
+  <label for="durable-crash">进程崩溃 <strong id="durable-crash-value"></strong><input type="range" id="durable-crash" min="0" max="12" value="7"></label>
+  <label for="durable-cancel">服务端取消 <strong id="durable-cancel-value"></strong><input type="range" id="durable-cancel" min="0" max="15" value="0"></label>
+  <div class="durable-options"><label><input type="checkbox" id="durable-approved" checked> 批准</label><label><input type="checkbox" id="durable-green" checked> CI 通过</label><label><input type="checkbox" id="durable-idempotency" checked> 业务去重</label><button type="button" class="lab-button" id="durable-reset">重置</button></div>
+ </div>
+ <div class="durable-stats" aria-live="polite">
+  <div><small>任务状态</small><strong id="durable-status"></strong></div><div><small>外部账本写入</small><strong id="durable-writes"></strong></div><div><small>重跑启动次数</small><strong id="durable-replayed"></strong></div><div><small>检查点数</small><strong id="durable-checkpoints"></strong></div>
+ </div>
+ <figure class="durable-picture"><svg id="durable-timeline" viewBox="0 0 560 250" role="img" aria-label="真实模拟事件时间轴：并行节点、故障重跑、检查点和业务提交"></svg><figcaption>实线块：完成 · 红虚线块：中断/阻断 · 圆点：运行时或业务关键事件 · 横轴为模拟时钟</figcaption></figure>
+ <p id="durable-key-events" aria-live="polite"></p><p class="lab-result" id="durable-conclusion"></p>
+ <details class="book-technical"><summary>关键事件与实际序号</summary><ol id="durable-summary-log"></ol><details><summary>完整事件记录</summary><pre id="durable-raw"></pre></details></details>
+ <p class="book-note">检查点保存工作流已完成节点，不保存全部外部副作用。恢复会丢弃未持久化的节点状态；默认启用业务侧按稳定操作 ID 去重；关闭“业务去重”可观察相同 ID 重复登记，读回验收失败。批准和 CI 结果是本地固定模拟条件，真实系统需另行持久化批准身份、范围与有效期。取消停止后续执行，而非撤销已提交业务。</p>
+ <p class="book-note"><a href="https://docs.langchain.com/oss/javascript/langgraph/checkpointers">检查点机制参考</a> · <a href="https://docs.langchain.com/oss/javascript/langgraph/interrupts">暂停与恢复参考</a></p>
+</div>
+  <!-- durable.fragment:end -->
+  <!-- stream.fragment:start -->
+<div id="stream-lab" class="book-lab"><header class="book-lab-header"><h3>实验：客户端断开，后台还在运行吗？</h3><p>拖动时间、断线及重连时点，观察同一持久运行引擎真实产生的事件如何送到客户端。可关闭重复事件去重，或单独发送服务端取消。所有时点都是离线虚拟时间。</p></header>
+<div class="stream-controls"><label for="stream-now">当前观察时刻 t=<output id="stream-now-value">10</output><input id="stream-now" type="range" min="0" max="24" step="1" value="10"></label><label for="stream-disconnect">断线时点 t=<output id="stream-disconnect-value">3</output><input id="stream-disconnect" type="range" min="1" max="23" step="1" value="3"></label><label for="stream-reconnect">重连时点 t=<output id="stream-reconnect-value">8</output><input id="stream-reconnect" type="range" min="2" max="24" step="1" value="8"></label><label for="stream-cancel">服务端取消 t=<output id="stream-cancel-value">6</output><input id="stream-cancel" type="range" min="1" max="24" step="1" value="6" disabled></label></div>
+<div class="lab-controls stream-options"><label><input id="stream-dedup" type="checkbox" checked> 客户端按事件 seq 去重</label><label><input id="stream-cancel-on" type="checkbox"> 发送服务端取消</label><button id="stream-reset" type="button" class="lab-button">重置变量</button></div>
+<div class="stream-state" aria-live="polite"><div><span>服务端实际事件</span><b id="stream-server-count"></b><small id="stream-server-status"></small></div><div><span>客户端显示条数</span><b id="stream-client-count"></b><small id="stream-connection"></small></div><div><span>实际提交数</span><b id="stream-server-ledger"></b><small>与客户端显示独立</small></div></div>
+<div class="stream-timeline"><div class="stream-plot"><div class="stream-cut" id="stream-cut"></div><div class="stream-current" id="stream-current"></div><div class="stream-row"><b>服务端</b><div class="stream-track" id="stream-server-track"></div></div><div class="stream-row"><b>客户端</b><div class="stream-track" id="stream-client-track"></div></div></div><div class="stream-axis"><span>t=0</span><span id="stream-max"></span></div><p class="stream-caption">暖色区间为断线，竖线为当前时刻，圆点中的数字是该时刻的事件条数。重连时传播会补发，客户端不必每次都收到唯一事件。</p></div>
+<div class="stream-receipts"><span>重连游标 <b id="stream-cursor"></b></span><span>重复递送 <b id="stream-duplicate-count"></b></span><span>暂未收到 <b id="stream-missed-count"></b></span></div>
+<div class="lab-result stream-explanation"><p id="stream-explanation"></p></div><div class="book-note"><b>试着预测</b><p>先把当前时刻停在断线期间，再拖过重连；关闭去重观察客户端条数。最后单独打开服务端取消，比较写入前取消与提交后取消，账本会自动回滚吗？</p></div>
+<details class="book-technical"><summary>深入看看：最新客户端事件和最终模拟账本</summary><ol id="stream-latest"></ol><pre id="stream-ledger"></pre></details></div>
+  <!-- stream.fragment:end -->
+  <div class="book-technical"><h3>三个独立的持久边界</h3><p>检查点保存任务进度，业务存储保存实际效果，事件流将可观察事实提供给客户端。恢复不是回到某行代码继续：未持久化的节点可能重新执行，所以写操作需稳定身份和幂等保障。事件流重放也不是重新执行工具；相同序号的消息应去重。客户端断线不等于已取消后台任务，后台取消不保证撤销已提交的业务效果。</p></div>
+  <p class="book-transition">运行、恢复和交付的边界有了，现在来看看怎样安全接入其他工具系统。</p>
 </section>
 
 <section id="mcp" class="book-chapter">
   <header class="chapter-header">
-    <p class="chapter-kicker">07 / 工具通信 · Model Context Protocol</p>
+    <p class="chapter-kicker">08 / 工具通信 · Model Context Protocol</p>
     <h2>一把工具，怎样让不同 Agent 都能用？</h2>
     <p class="book-intro">每个工具各写一套适配器，系统会越来越难维护。MCP 约定了一套消息结构：客户端发现工具、读取参数格式、发送调用，服务器执行后返回结果。模型不直接连接服务器；宿主负责把能力交给模型，并决定哪些调用允许执行。</p>
   </header>
@@ -527,7 +566,7 @@ persist(action_id, receipt)</pre><p>真实系统还需把幂等状态和副作�
 
 <section id="skills" class="book-chapter">
   <header class="chapter-header">
-    <p class="chapter-kicker">08 / SKILLS / 按需加载</p>
+    <p class="chapter-kicker">09 / SKILLS / 按需加载</p>
     <h2>把做事的方法存成一种可复用的能力</h2>
   </header>
   <p class="book-intro">Skill 不只是把一段长 Prompt 拼进模型。它先用一个短描述告诉 Agent 何时适合使用，命中后再读取完整指令，并在需要时读取参考资料。认识一种能力，不等于已经执行它。</p>
@@ -623,7 +662,7 @@ persist(action_id, receipt)</pre><p>真实系统还需把幂等状态和副作�
 </section>
 
 <section id="multi-agent" class="book-chapter">
-  <header class="chapter-header"><span class="chapter-kicker">09 / MULTI-AGENT</span><h2>一个 Agent 不够，怎么分工才有用？</h2><p class="book-intro">一位工程师逐项检查发布规则和 CI，当然可以完成任务。让两个独立的 Worker 同时查资料，可能更快，但如何避免把互相矛盾的结论合成一个错误答案？这一章让你亲手控制分工、合流与审核，还能<a href="#schedule-lab">拖动耗时找出并行临界点</a>。</p></header>
+  <header class="chapter-header"><span class="chapter-kicker">10 / MULTI-AGENT</span><h2>一个 Agent 不够，怎么分工才有用？</h2><p class="book-intro">一位工程师逐项检查发布规则和 CI，当然可以完成任务。让两个独立的 Worker 同时查资料，可能更快，但如何避免把互相矛盾的结论合成一个错误答案？这一章让你亲手控制分工、合流与审核，还能<a href="#schedule-lab">拖动耗时找出并行临界点</a>。</p></header>
   <div class="book-lab ma-lab"><div class="book-lab-header"><h3>实验：三类角色协作，准备发布清单</h3><p>同一张工单，规则 Worker 读发布标准，CI Worker 查当前测试，审核 Agent 必须等两份证据才能生成草案。</p></div>
     <div class="ma-controls lab-controls"><label for="ma-mode">调度方式 <select id="ma-mode"><option value="parallel">并行分派</option><option value="serial">串行分派</option></select></label><label for="ma-fault">挑战场景 <select id="ma-fault"><option value="none">正常</option><option value="failure">CI Worker 超时</option><option value="conflict">两个 Worker 同键冲突</option></select></label></div>
     <div class="lab-controls ma-actions"><button class="lab-button is-primary" type="button" id="ma-step">下一步</button><button class="lab-button" type="button" id="ma-run">运行至停止点</button><button class="lab-button" type="button" id="ma-reset">重置</button><button class="lab-button is-primary" type="button" id="ma-retry" hidden>原任务重派</button><button class="lab-button is-primary" type="button" id="ma-arb" hidden>依据当前 CI 仲裁</button><button class="lab-button" type="button" id="ma-arb-ignore" hidden>采用最后一个结果</button></div>
@@ -652,9 +691,9 @@ persist(action_id, receipt)</pre><p>真实系统还需把幂等状态和副作�
 </section>
 
 <section id="capstone" class="book-chapter">
-    <header class="chapter-header"><span class="chapter-kicker">10 / EVALUATION</span><h2>为什么测试全绿，系统还会出事故？</h2><p class="book-intro">除了最后一句答得好不好，还要验证工具参数、权限、恢复行为和实际副作用。只测正常路径可能全绿，却漏掉故障后的重复写入。用下一章的同一项目引擎跑一组真实门禁，看看测试范围如何改变结论。</p></header>
+    <header class="chapter-header"><span class="chapter-kicker">11 / EVALUATION</span><h2>为什么测试全绿，系统还会出事故？</h2><p class="book-intro">除了最后一句答得好不好，还要验证工具参数、权限、恢复行为和实际副作用。只测正常路径可能全绿，却漏掉故障后的重复写入。用组合实战和持久执行引擎跑故障门禁，看看测试范围如何改变结论。</p></header>
     <div class="book-lab eval-lab">
-      <header class="book-lab-header"><h3>实验：同一个候选，只跑正常路径够不够？</h3><p>先关闭幂等保护、运行正常用例；再切换完整故障门禁。同一项目引擎真正执行测试，未选用例不算通过。</p></header>
+      <header class="book-lab-header"><h3>实验：同一个候选，只跑正常路径够不够？</h3><p>先关闭幂等保护、运行正常用例；再切换完整故障门禁。组合项目与持久执行引擎真正执行测试，未选用例不算通过。</p></header>
       <div class="eval-toolbar">
         <div class="eval-choice" role="group" aria-label="测试范围"><button type="button" data-eval-suite="happy" aria-pressed="true">只测正常</button><button type="button" data-eval-suite="full" aria-pressed="false">完整门禁</button></div>
         <label class="eval-switch"><input type="checkbox" id="eval-idempotency" checked>启用幂等保护</label>
@@ -666,19 +705,20 @@ persist(action_id, receipt)</pre><p>真实系统还需把幂等状态和副作�
     </div>
     <div class="book-note"><b>测试通过，不一定是任务成功</b> 拒绝未授权写入、阻断红灯和识别错误内容都应该通过各自的断言。一个用例必须满足全部断言才算通过；通过率 = 通过用例数 / 已执行用例数，必须同时看覆盖范围。本实验的数据是确定性夹具，不代表真实模型或线上故障率。</div>
     <div class="book-lab">
-      <header class="book-lab-header"><h3>七道实际场景题：你会修哪一层？</h3><p>每个场景对应前面实际做过的交互和约束。选择要修的机制，立即查看因果解释。</p></header>
+      <header class="book-lab-header"><h3>八道实际场景题：你会修哪一层？</h3><p>每个场景对应前面实际做过的交互和约束。选择要修的机制，立即查看因果解释。</p></header>
       <p id="recap-prompt" class="book-intro"></p>
       <div class="recap-choices" id="recap-choices" aria-label="选择负责该问题的机制">
         <button type="button" data-layer="contract" aria-pressed="false">工具契约</button>
         <button type="button" data-layer="decision" aria-pressed="false">决策范式</button>
         <button type="button" data-layer="harness" aria-pressed="false">Harness</button>
         <button type="button" data-layer="security" aria-pressed="false">安全边界</button>
+        <button type="button" data-layer="durable" aria-pressed="false">持久与流式</button>
         <button type="button" data-layer="memory" aria-pressed="false">Memory</button>
         <button type="button" data-layer="mcp" aria-pressed="false">MCP</button>
         <button type="button" data-layer="skills" aria-pressed="false">Skills</button>
       </div>
       <p id="recap-feedback" class="lab-result" aria-live="polite">选一个最直接负责这项机制的层。</p>
-      <div class="lab-controls"><button class="lab-button is-primary" id="recap-next" type="button">下一道场景 →</button><span class="recap-progress" id="recap-progress">已答对 0 / 7 个场景</span></div>
+      <div class="lab-controls"><button class="lab-button is-primary" id="recap-next" type="button">下一道场景 →</button><span class="recap-progress" id="recap-progress">已答对 0 / 8 个场景</span></div>
     </div>
     <div class="book-note"><b>一件事怎么从头走完</b> 让 Skill 提供适用的步骤，把规则与当前问题装进上下文，通过 MCP 或直接函数连接发现工具；决策策略提出请求，Harness 校验权限并执行，工具回执携带调用 ID 进入状态；只有核对真实结果后才判断完成。并不是所有系统都要有 MCP、长期记忆或多智能体。</div>
     <div class="two-col"><div><h4>继续实战</h4><p><a href="#project-lab">下一章：组合实战</a>，亲手复现门禁里的正常与异常路径。<a href="agent-workbench.html#lab">深入工作台</a>保留完整执行证据。</p></div><div><h4>回到模型与工程</h4><p><a href="index.html#ch10">模型册：链与图</a> · <a href="basics.html">工程基础</a> · <a href="math.html">数学基础</a>。本卷所有实验都是确定性本地教学实现，不接入真实模型、生产环境、MCP 网络或系统命令。</p></div></div>
@@ -687,7 +727,7 @@ persist(action_id, receipt)</pre><p>真实系统还需把幂等状态和副作�
 
 <section id="project-lab" class="book-chapter">
   <header class="chapter-header">
-    <p class="chapter-kicker">11 / 组合实战</p>
+    <p class="chapter-kicker">12 / 组合实战</p>
     <h2>从一句需求到可验收的交付</h2>
     <p class="book-intro">核对 v1 的规则和 CI，保存经批准的清单。用 Skill、Memory、MCP、Harness 完成任务，并验证权限与审批。</p>
   </header>
@@ -742,6 +782,8 @@ persist(action_id, receipt)</pre><p>真实系统还需把幂等状态和副作�
 <script src="agent-retry.js"></script>
 <script src="agent-sandbox.js"></script>
 <script src="agent-trust.js"></script>
+<script src="agent-durable.js"></script>
+<script src="agent-stream.js"></script>
 <script src="agent-project.js"></script>
 <script src="agent-intro.js"></script>
 <script src="agent-eval.js"></script>
