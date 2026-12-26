@@ -215,6 +215,123 @@ def check_mobile(browser, base):
         assert page.url.endswith('/agent.html')
     close_check(context, errors, external)
 
+def check_visual_workbench(browser, base):
+    context = browser.new_context(viewport={'width': 1440, 'height': 900})
+    page, errors, external = begin(context, base)
+    nodes = page.locator('#path button[data-stage]')
+    expect(nodes).to_have_count(7)
+    expect(page.locator('[data-stage=model]')).to_have_attribute('aria-current','step')
+    # Timeline and node exploration are read-only; live execution remains separate.
+    page.locator('[data-stage=state]').focus()
+    page.keyboard.press('Enter')
+    expect(page.locator('#inspectTitle')).to_contain_text('状态')
+    expect(page.locator('#callCount')).to_have_text('0 / 6')
+    page.locator('#backLive').click()
+    step(page)
+    expect(page.locator('[data-stage=validate]')).to_have_attribute('aria-current','step')
+    expect(page.locator('[data-edge=model-validate]')).to_have_class('is-seen is-live')
+    expect(page.locator('#timeline button')).to_have_count(1)
+    assert page.locator('#flowPackets circle').count() == 1
+    # Motion packet is actually animated during the transition.
+    page.wait_for_function("Number(getComputedStyle(document.querySelector('#flowPackets circle')).opacity) > 0.1")
+    step(page)
+    step(page)
+    assert phase(page) == 'feedback'
+    expect(page.locator('#receiptLabel')).to_contain_text('尚未回填')
+    expect(page.locator('#toolCount')).to_have_text('0')
+    page.locator('#timeline button[data-seq="1"]').click()
+    expect(page.locator('#inspectTitle')).to_contain_text('模型提出调用')
+    expect(page.locator('#inputSummary')).to_contain_text('模型请求 #1')
+    expect(page.locator('[data-stage=model]')).to_have_attribute('aria-pressed','true')
+    expect(page.locator('[data-stage=feedback]')).to_have_attribute('aria-current','step')
+    page.locator('#backLive').click()
+    expect(page.locator('#inspectTitle')).to_contain_text('工具执行完成')
+
+    # Actual fault, user prediction, no protection: two actual journal entries.
+    page.locator('#quickFault').click()
+    page.locator('label:has(#protectionOff)').click()
+    expect(page.locator('#settingsHint')).to_contain_text('待应用')
+    page.locator('#labReset').click()
+    expect(page.locator('#activePolicy')).to_have_text('幂等关闭')
+    page.locator('#predictions label').nth(2).click()
+    until(page, {'approval'})
+    expect(page.locator('#predictions input').nth(2)).to_be_disabled()
+    page.locator('#approve').click()
+    step(page)
+    expect(page.locator('#receiptLabel')).to_contain_text('回执丢失')
+    expect(page.locator('#deliveryCount')).to_have_text('1 份')
+    expect(page.locator('[data-edge=execute-feedback]')).to_have_class('is-seen is-live is-error')
+    with page.expect_navigation():
+        page.locator('#labReload').click()
+    expect(page.locator('#activePolicy')).to_have_text('幂等关闭')
+    expect(page.locator('#deliveryCount')).to_have_text('1 份')
+    until(page, {'approval'})
+    page.locator('#approve').click()
+    until(page, {'done'})
+    expect(page.locator('#deliveryCount')).to_have_text('2 份')
+    expect(page.locator('#deliverySlips .delivery-slip')).to_have_count(2)
+    expect(page.locator('#deliverySlips .is-duplicate')).to_have_count(1)
+    expect(page.locator('#predictionResult')).to_contain_text('预测正确')
+    expect(page.locator('#status')).to_contain_text('重复交付')
+    expect(page.locator('#compareOffValue')).to_have_text('2 份')
+    expect(page.locator('#compareOnValue')).to_have_text('—')
+
+    # Same injected failure with protection: retry reuses the first receipt.
+    page.locator('[data-run-policy=on]').click()
+    page.locator('#predictions label').nth(1).click()
+    until(page, {'approval'})
+    page.locator('#approve').click()
+    until(page, {'approval'})
+    page.locator('#approve').click()
+    until(page, {'done'})
+    expect(page.locator('#attemptCount')).to_have_text('尝试 2 次')
+    expect(page.locator('#deliveryCount')).to_have_text('1 份')
+    expect(page.locator('#predictionResult')).to_contain_text('预测正确')
+    expect(page.locator('#timeline button').filter(has_text='复用回执')).to_have_count(1)
+    expect(page.locator('#compareOffValue')).to_have_text('2 份')
+    expect(page.locator('#compareOnValue')).to_have_text('1 份')
+    expect(page.locator('#compareConclusion')).to_contain_text('阻止了重复副作用')
+    page.reload()
+    expect(page.locator('#compareOffValue')).to_have_text('2 份')
+    expect(page.locator('#compareOnValue')).to_have_text('1 份')
+
+    page.locator('#labReset').click()
+    until(page, {'approval'})
+    page.locator('#deny').click()
+    until(page, {'blocked'})
+    expect(page.locator('#deliveryCount')).to_have_text('0 份')
+    expect(page.locator('#deliverySlips .delivery-slip')).to_have_count(0)
+    close_check(context, errors, external)
+
+
+def check_mobile_workbench(browser, base):
+    context = browser.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=1,
+                                  is_mobile=True, has_touch=True, reduced_motion='reduce')
+    page, errors, external = begin(context, base)
+    # The primary run button and whole diagram must be visible on the initial lab viewport.
+    for selector in ('#labStep', '#path'):
+        rect = page.locator(selector).bounding_box()
+        assert rect['y'] >= 100 and rect['y'] + rect['height'] <= 844, (selector, rect)
+    page.locator('[data-stage=state]').tap()
+    expect(page.locator('#mobileEventTitle')).to_contain_text('状态')
+    page.locator('#inspectJump').tap()
+    # Sticky run controls remain usable while reading the detailed inspector.
+    rect = page.locator('#labStep').bounding_box()
+    assert 100 <= rect['y'] < 240, rect
+    check_layout(page)
+    step(page)
+    expect(page.locator('#flowPackets circle')).to_have_count(0)
+    page.locator('#themeBtn').tap()
+    expect(page.locator('html')).to_have_attribute('data-theme','dark')
+    context.set_offline(True)
+    until(page, {'approval'})
+    page.locator('#approve').tap()
+    until(page, {'done'})
+    expect(page.locator('#deliveryCount')).to_have_text('1 份')
+    check_layout(page)
+    close_check(context, errors, external)
+
+
 def check_direct_file(browser):
     context = browser.new_context(viewport={'width': 1100, 'height': 850}, reduced_motion='reduce')
     page = context.new_page()
@@ -236,7 +353,7 @@ def main():
             kwargs['executable_path'] = executable
         browser = playwright.chromium.launch(**kwargs)
         print('Chromium', browser.version, flush=True)
-        for check in (check_desktop, check_branches, check_mobile):
+        for check in (check_desktop, check_branches, check_mobile, check_visual_workbench, check_mobile_workbench):
             check(browser, base)
             print('PASS', check.__name__, flush=True)
         check_direct_file(browser)

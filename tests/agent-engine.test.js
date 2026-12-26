@@ -194,3 +194,48 @@ test('denying a retry after a committed but unacknowledged write does not claim 
   assert.equal(s.writes, 1);
   assert.match(s.answer, /未验收/);
 });
+
+test('unprotected lost acknowledgement creates two actual delivery records', () => {
+  let s = advance(lab.makeState('ack-lost', 6, false), x => x.phase === 'approval');
+  s = lab.next(lab.next(s, 'approve'));
+  assert.equal(s.receipt.code, 'ack_lost');
+  assert.equal(s.deliveries.length, 1);
+  s = lab.restore(lab.snapshot(s));
+  s = finish(s);
+  assert.equal(s.phase, 'done');
+  assert.equal(s.writes, 2);
+  assert.equal(s.writeAttempts, 2);
+  assert.equal(s.deliveries.length, 2);
+  assert.deepEqual(s.deliveries.map(d => d.id), ['delivery-1', 'delivery-2']);
+  assert.equal(s.deliveries[0].action_id, s.deliveries[1].action_id);
+  assert.equal(s.deliveries[0].text, s.deliveries[1].text);
+  assert.equal(s.committedAction, null);
+  assert.equal(toolMessages(s, 'write_report')[1].content.deduplicated, undefined);
+  assert.deepEqual(lab.restore(lab.snapshot(s)), s);
+});
+
+test('protected vs unprotected write journal, first denial produces zero in both', () => {
+  for (const idempotency of [true, false]) {
+    const declined = finish(lab.makeState('ack-lost', 6, idempotency), false);
+    assert.equal(declined.deliveries.length, 0);
+    assert.equal(declined.writes, 0);
+    const completed = finish(lab.makeState('ack-lost', 6, idempotency));
+    assert.equal(completed.writeAttempts, 2);
+    assert.equal(completed.deliveries.length, idempotency ? 1 : 2);
+    assert.equal(completed.writes, completed.deliveries.length);
+    assert.equal(completed.phase, 'done');
+  }
+});
+
+test('legacy always-protected checkpoint migrates its delivery journal', () => {
+  const s = finish(lab.makeState('ack-lost'));
+  const legacy = JSON.parse(lab.snapshot(s));
+  legacy.version = 2;
+  delete legacy.idempotency;
+  delete legacy.deliveries;
+  const migrated = lab.restore(JSON.stringify(legacy));
+  assert.equal(migrated.idempotency, true);
+  assert.equal(migrated.phase, 'done');
+  assert.equal(migrated.deliveries.length, 1);
+  assert.equal(migrated.deliveries[0].text, s.files[lab.report].text);
+});

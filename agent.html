@@ -52,99 +52,195 @@
 </aside>
 <main>
   <section id="harness" class="ch agent-intro">
-    <div class="agent-kicker">第四册 · Agent 工程 · 第一课</div>
-    <h1>模型会说话，<br>谁让它把事做完？</h1>
-    <p class="lead">模型输出一个工具调用请求，不等于工具已经执行。Agent Harness（运行框架）负责把请求变成受控的行动，把真实结果交还给模型，再决定下一步是否继续。</p>
-    <div class="agent-roles">
-      <div><strong>模型</strong><span>提出行动、解释结果</span></div>
-      <div><strong>Harness</strong><span>校验、调度、停下来等确认</span></div>
-      <div><strong>工具</strong><span>按输入执行，返回可核对的结果</span></div>
+    <div class="agent-kicker">第四册 / Agent 工程 <span>01 — HARNESS</span></div>
+    <div class="agent-masthead">
+      <div><h1>模型想做，<em>谁来执行？</em></h1>
+      <p>让一个 Agent 完成发布清单。亲手控制它的每一步，看看为何工具调用不等于真正做成。</p></div>
+      <a class="agent-mastlink" href="#contracts">三条运行契约 <span aria-hidden="true">↗</span></a>
     </div>
-    <div class="hero-cta"><a class="btn btn-primary" href="#lab">亲手运行一次</a><a class="btn btn-ghost" href="index.html#ch10">回看链与图</a></div>
-    <div class="note agent-note"><b>一个容易混淆的地方</b>LangGraph 能编排 State、Node 和 Edge，而 Harness 是围绕模型与工具的执行契约：谁能调用什么、失败如何反馈、何时挂起、何时算完成。图可以用来实现 Harness 的一部分，并不限定唯一架构。</div>
   </section>
 
-  <section class="ch agent-ch" id="lab">
-    <div class="ch-head"><span class="ch-num">01</span><h2>从一次工具请求到交付验收</h2></div>
-    <p class="lead">假设一个开发团队让 Agent 查找发布门禁，生成发布清单并读回确认。这里使用确定性策略代替真实模型、三个本地数据文档和一个实验文件；工具校验、查找、写入与结果配对都由代码运行，不是播放预设动画。</p>
-    <div class="demo demo-wide harness-lab" aria-label="Agent Harness 互动实验">
-      <div class="demo-head">
-        <h3>发布清单 · 执行工作台</h3>
-        <p>任选一种情境和模型调用次数，开始后按「下一步」。特别留意工具执行完成与结果回填之间的差别。</p>
+  <section class="ch agent-ch agent-lab-section" id="lab">
+    <div class="lab-header">
+      <div><span class="lab-eyebrow">EXPERIMENT 01 <span aria-hidden="true">/</span> AGENT LOOP</span><h2>Agent 运行实验台</h2></div>
+      <span class="local-badge"><i aria-hidden="true"></i> 本地可运行 · 无需 API</span>
+    </div>
+    <div class="harness-lab" aria-label="Agent Harness 互动实验">
+      <div class="lab-task">
+        <div class="task-mission"><span class="task-label">任务</span><strong>查发布门禁，生成清单，读回确认</strong><span class="task-caption">不是聊天，是交付。</span></div>
+        <button type="button" id="quickFault" class="fault-link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 3 20h18L12 4Z"/><path d="M12 10v4m0 3v.1"/></svg>挑战：回执丢失 <span aria-hidden="true">→</span></button>
       </div>
-      <div class="demo-body">
-        <div class="harness-controls">
-          <label for="scenario">情境
-            <select id="scenario">
-              <option value="normal">正常执行</option>
-              <option value="invalid">首次参数类型错误</option>
-              <option value="transient">首次检索超时</option>
-              <option value="persistent">连续检索超时</option>
-              <option value="ack-lost">写入成功但回执丢失</option>
-            </select>
-          </label>
-          <label for="budget">模型调用预算
-            <select id="budget">
-              <option value="2">2 次</option><option value="3">3 次</option><option value="4">4 次</option><option value="6" selected>6 次</option><option value="8">8 次</option>
-            </select>
-          </label>
-          <button class="btn btn-sm btn-ghost" id="labReset" type="button">按设置开启新实验</button>
-        </div>
-        <p class="harness-sub">当前情境：<strong id="activeScenario">正常执行</strong>。修改设置后请开启新实验。预算计数是模型请求次数，不是 Token 数。</p>
-        <ol class="harness-path" id="path" aria-label="当前执行阶段">
-          <li data-stage="model"><span>01</span><b>模型</b><small>提出调用</small></li>
-          <li data-stage="validate"><span>02</span><b>校验</b><small>匹配 Schema</small></li>
-          <li data-stage="approval"><span>03</span><b>审批</b><small>写入才需要</small></li>
-          <li data-stage="execute"><span>04</span><b>执行</b><small>取得回执</small></li>
-          <li data-stage="feedback"><span>05</span><b>回填</b><small>关联调用 ID</small></li>
-          <li data-stage="done"><span>06</span><b>收尾</b><small>已验证 / 停止</small></li>
-        </ol>
-        <div class="harness-stats">
-          <div class="stat"><span>模型请求</span><b class="mono" id="callCount">0 / 6</b></div>
-          <div class="stat"><span>工具回填</span><b class="mono" id="toolCount">0</b></div>
-          <div class="stat"><span>实际写入</span><b class="mono" id="writeCount">0</b><small id="attemptCount">尝试 0 次</small></div>
-        </div>
-        <div class="harness-stage">
-          <div class="harness-statepane">
-            <span class="harness-tag" id="phaseTag">准备就绪</span>
-            <h4 id="status" aria-live="polite">下一步：模型提出调用</h4>
-            <p id="explanation">点下一步，查看请求消息里模型到底知道什么。</p>
-            <div class="btn-row">
-              <button class="btn btn-sm btn-primary" id="labStep" type="button">下一步</button>
-              <button class="btn btn-sm" id="labRun" type="button" aria-pressed="false">连续运行</button>
-              <button class="btn btn-sm btn-ghost" id="labReload" type="button">重载页面恢复</button>
-            </div>
-            <div class="harness-approval" id="approval" hidden>
-              <h4>等待人工决定</h4>
-              <p>写入目标：<code>release-note.md</code>。在下面查看拟写内容。只有批准本次请求，才进入真实实验写入阶段。重试使用相同的操作 ID，而每次工具调用 ID 独立。</p>
-              <pre id="writePreview"></pre>
-              <div class="btn-row"><button class="btn btn-sm btn-primary" id="approve" type="button">批准本次写入</button><button class="btn btn-sm" id="deny" type="button">拒绝</button></div>
-            </div>
-            <p class="harness-sub" id="checkpointStatus" role="status">同一标签页刷新可以恢复检查点；不会操作你的真实文件。</p>
-            <div class="harness-evidence">
-              <h4>这一步的输入 / 输出</h4>
-              <pre class="harness-json" id="payload">尚无事件</pre>
+      <div class="harness-controls">
+        <label for="scenario">情境
+          <select id="scenario">
+            <option value="normal">正常执行</option>
+            <option value="invalid">首次参数类型错误</option>
+            <option value="transient">首次检索超时</option>
+            <option value="persistent">连续检索超时</option>
+            <option value="ack-lost">写入成功但回执丢失</option>
+          </select>
+        </label>
+        <label for="budget">模型调用预算
+          <select id="budget">
+            <option value="2">2 次</option><option value="3">3 次</option><option value="4">4 次</option><option value="6" selected>6 次</option><option value="8">8 次</option>
+          </select>
+        </label>
+        <fieldset class="policy-toggle">
+          <legend>写入保护</legend>
+          <label><input type="radio" name="idempotency" value="off" id="protectionOff"><span>关闭幂等</span></label>
+          <label><input type="radio" name="idempotency" value="on" id="protectionOn" checked><span>Harness 幂等</span></label>
+        </fieldset>
+        <button class="lab-button lab-secondary" id="labReset" type="button">按设置重开</button>
+        <span class="settings-hint" id="settingsHint" role="status"></span>
+      </div>
+      <div class="prediction-strip" id="predictionPanel" hidden>
+        <div><b>先预测一下</b><span>两次都批准，回执丢失后重试，最终会登记几份？</span></div>
+        <fieldset id="predictions" aria-label="选择预测的交付份数">
+          <label><input type="radio" name="prediction" value="0"><span>0 份</span></label>
+          <label><input type="radio" name="prediction" value="1"><span>1 份</span></label>
+          <label><input type="radio" name="prediction" value="2"><span>2 份</span></label>
+        </fieldset>
+        <span id="predictionResult" role="status"></span>
+      </div>
+      <div class="graph-toolbar">
+            <div class="graph-caption"><span class="live-dot"></span><strong id="activeScenario">正常执行</strong><span id="activePolicy">幂等开启</span></div>
+            <div class="graph-actions" aria-label="执行控制">
+              <button class="lab-button lab-primary" id="labStep" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 4 9 6-9 6V4Z"/></svg>下一步</button>
+              <button class="lab-button lab-secondary" id="labRun" type="button" aria-pressed="false">连续运行</button>
+              <button class="lab-button lab-icon" id="labReload" type="button" aria-label="重载页面恢复" title="重载页面恢复"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11A8 8 0 1 0 18 18M20 5v6h-6"/></svg></button>
             </div>
           </div>
-          <div class="harness-right">
-            <div class="harness-card">
-              <h4>消息历史 <span id="messageCount" class="mono">1</span></h4>
-              <p class="harness-sub">这里才是下一次模型请求使用的消息。</p>
-              <ol class="harness-messages" id="messages"></ol>
-            </div>
-            <div class="harness-card">
-              <h4>实验文件</h4>
-              <p class="harness-sub">匹配实际读/写结果，不只是模型说了什么。</p>
-              <pre class="harness-file" id="workspace">release-note.md 尚不存在</pre>
-            </div>
+      <div class="lab-main">
+        <div class="graph-column">
+          <div class="mobile-observation" aria-label="当前观测">
+            <div><b id="mobileEventTitle">等待模型请求</b><span id="mobileEventDetail">点下一步，数据会真正穿过执行域。</span></div>
+            <button id="inspectJump" type="button" class="link-button">详情 ↓</button>
+          </div>
+          <div class="graph-canvas" id="path" aria-label="运行架构图。节点按钮可查看职责与事件">
+            <svg class="flow-network" viewBox="0 0 1000 500" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <marker id="edgeArrow" markerWidth="4" markerHeight="4" refX="3.8" refY="2" orient="auto" markerUnits="strokeWidth" viewBox="0 0 4 4"><path d="M0 0L4 2L0 4Z" fill="context-stroke"/></marker>
+              </defs>
+              <g class="flow-edges" fill="none" marker-end="url(#edgeArrow)">
+                <path data-edge="model-validate" d="M300 100 H370"/>
+                <path data-edge="model-done" d="M165 40 V13 H845 V40"/>
+                <path data-edge="validate-approval" d="M505 160 V195"/>
+                <path data-edge="validate-execute" d="M640 135 H680 V180 H945 V350"/>
+                <path data-edge="validate-feedback" d="M370 135 H337 V330 H425 V350"/>
+                <path data-edge="approval-execute" d="M640 255 H845 V350"/>
+                <path data-edge="approval-feedback" d="M505 315 V350"/>
+                <path data-edge="execute-feedback" d="M720 410 H640"/>
+                <path data-edge="feedback-state" d="M370 410 H300"/>
+                <path data-edge="state-model" d="M165 350 V160"/>
+              </g>
+              <g class="flow-packets" id="flowPackets" aria-hidden="true"></g>
+            </svg>
+            <span class="flow-label flow-final">结束 / 预算</span>
+            <span class="flow-label flow-read">只读直达</span>
+            <span class="flow-label flow-reject">拒绝 / 错误</span>
+            <span class="flow-label flow-loop">下一轮输入 ↑</span>
+            <span class="flow-label flow-write">批准后执行</span>
+            <button type="button" class="flow-node node-model" data-stage="model">
+              <span class="node-icon"><svg viewBox="0 0 24 24"><path d="M5 9a7 7 0 0 1 14 0v5a2 2 0 0 1-2 2h-3l-4 3v-3H7a2 2 0 0 1-2-2Z"/><path d="M9 10h.1m6-.1h.1"/></svg></span>
+              <span class="node-copy"><small>MODEL</small><b>模型</b><span id="nodeModel">提出调用</span></span><i class="node-indicator"></i>
+            </button>
+            <button type="button" class="flow-node node-validate" data-stage="validate">
+              <span class="node-icon"><svg viewBox="0 0 24 24"><path d="m12 3 8 3v5c0 5-3 8-8 10-5-2-8-5-8-10V6Z"/><path d="m8 12 3 3 5-6"/></svg></span>
+              <span class="node-copy"><small>HOST</small><b>校验</b><span id="nodeValidate">Schema / 权限</span></span><i class="node-indicator"></i>
+            </button>
+            <button type="button" class="flow-node node-done" data-stage="done">
+              <span class="node-icon"><svg viewBox="0 0 24 24"><path d="M6 21V4m0 0h12l-3 4 3 4H6"/></svg></span>
+              <span class="node-copy"><small>FINAL</small><b>验收</b><span id="nodeDone">待读回确认</span></span><i class="node-indicator"></i>
+            </button>
+            <button type="button" class="flow-node node-approval" data-stage="approval">
+              <span class="node-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="3"/><path d="M5 19v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2m-10-2 2 2 4-4"/></svg></span>
+              <span class="node-copy"><small>HUMAN</small><b>审批</b><span id="nodeApproval">写入才需要</span></span><i class="node-indicator"></i>
+            </button>
+            <button type="button" class="flow-node node-state" data-stage="state">
+              <span class="node-icon"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 4 16 4 16 0V5M4 12v7c0 4 16 4 16 0v-7"/></svg></span>
+              <span class="node-copy"><small>STATE</small><b>状态</b><span id="nodeState">1 条消息</span></span><i class="node-indicator"></i>
+            </button>
+            <button type="button" class="flow-node node-feedback" data-stage="feedback">
+              <span class="node-icon"><svg viewBox="0 0 24 24"><path d="M18 8H6l4-4M6 8l4 4m-4 4h12l-4-4m4 4-4 4"/></svg></span>
+              <span class="node-copy"><small>HOST</small><b>回填</b><span id="nodeFeedback">配对调用 ID</span></span><i class="node-indicator"></i>
+            </button>
+            <button type="button" class="flow-node node-execute" data-stage="execute">
+              <span class="node-icon"><svg viewBox="0 0 24 24"><path d="M14 5a5 5 0 0 0-6 6L3 16l5 5 5-5a5 5 0 0 0 6-6l-4 4-3-3Z"/></svg></span>
+              <span class="node-copy"><small>TOOL</small><b>工具</b><span id="nodeExecute">真实本地执行</span></span><i class="node-indicator"></i>
+            </button>
+            <div class="graph-center-note">模型发请求 · Host 掌握执行权</div>
+          </div>
+          <div class="graph-legend"><span><i class="legend-active"></i>当前路径</span><span><i class="legend-seen"></i>已发生</span><span><i class="legend-idle"></i>候选分支</span><span>点节点探索职责</span></div>
+          <div class="harness-stats" aria-label="实时执行计数">
+            <div class="stat"><span>模型请求</span><b class="mono" id="callCount">0 / 6</b><div class="budget-meter" id="budgetMeter" aria-hidden="true"></div></div>
+            <div class="stat"><span>工具回填</span><b class="mono" id="toolCount">0</b><small>进入消息历史</small></div>
+            <div class="stat"><span>实际交付记录</span><b class="mono" id="writeCount">0</b><small id="attemptCount">尝试 0 次</small></div>
           </div>
         </div>
+        <aside class="lab-inspector" id="labInspector" aria-label="阶段观测与状态">
+          <div class="inspect-heading"><span class="lab-eyebrow">LIVE INSPECTOR</span><button type="button" class="link-button" id="backLive" hidden>返回实时 ↗</button></div>
+          <div class="runtime-status">
+            <span class="harness-tag" id="phaseTag">MODEL</span>
+            <h3 id="status" aria-live="polite">下一步：模型提出下一步</h3>
+            <p id="explanation"></p>
+          </div>
+          <div id="approval" class="harness-approval" hidden>
+            <h4>允许这次写入吗？</h4>
+            <p>只批准当前请求，重试仍需批准。</p>
+            <pre id="writePreview"></pre>
+            <div class="approval-actions"><button class="lab-button lab-primary" id="approve" type="button">批准本次写入</button><button class="lab-button lab-secondary" id="deny" type="button">拒绝</button></div>
+          </div>
+          <div class="event-view" id="eventView">
+            <div class="event-label"><b id="inspectTitle">等待执行</b><span id="inspectSeq">事件 00</span></div>
+            <div class="packet packet-in"><span><i></i>INPUT</span><pre id="inputSummary">用户任务已经进入消息历史。</pre></div>
+            <div class="packet packet-out"><span><i></i>OUTPUT</span><pre id="outputSummary">等待模型提出第一个工具请求。</pre></div>
+            <div class="receipt-indicator" id="receiptIndicator"><span class="receipt-led"></span><span id="receiptLabel">尚无回执</span></div>
+          </div>
+          <div class="state-mini">
+            <div><span>交付登记</span><strong class="mono" id="deliveryCount">0 份</strong></div>
+            <div class="delivery-slips" id="deliverySlips"><span class="empty-slip">还没有生成</span></div>
+            <small id="journalCaption">同一路径的虚拟文件可覆盖；每次真实写入另登记一份交付记录。</small>
+          </div>
+          <div class="prediction-outcome" id="outcome" hidden></div>
+          <p class="checkpoint" id="checkpointStatus" role="status">同一标签页刷新可以恢复检查点。</p>
+        </aside>
+      </div>
+
+      <div class="timeline-board">
+        <div class="timeline-heading"><div><span class="lab-eyebrow">TRACE</span> <strong>消息穿过三个执行域</strong></div><span>按发生顺序 · 非并行执行 · 点事件回看</span></div>
+        <div class="timeline-wrap">
+          <div class="timeline-actors" aria-hidden="true"><span class="lane-model">MODEL</span><span class="lane-host">HOST / 人</span><span class="lane-tool">TOOL</span></div>
+          <div class="timeline-scroll" id="timelineScroll" tabindex="0" aria-label="执行事件时间线，可横向滚动">
+            <div class="timeline-grid" id="timeline" aria-label="按顺序的事件"><p class="timeline-empty">启动实验，模型请求与实际工具执行会在不同轨道出现。</p></div>
+          </div>
+        </div>
+      </div>
+      <div class="compare-board" id="compareBoard" hidden aria-label="两个实验的实测对照">
+        <div class="timeline-heading"><div><span class="lab-eyebrow">COMPARE</span> <strong>相同故障，谁守住副作用？</strong></div><span>只记录实际完成、两次均获批准的实验</span></div>
+        <div class="compare-pair">
+          <div class="compare-card compare-unsafe"><span>关闭幂等</span><b id="compareOffValue" class="mono">—</b><small id="compareOffDesc">尚未完成此组</small><div class="compare-bars" id="compareOffBars" aria-hidden="true"></div><button class="lab-button lab-secondary" type="button" data-run-policy="off">运行这一组</button></div>
+          <div class="compare-card compare-safe"><span>Harness 幂等</span><b id="compareOnValue" class="mono">—</b><small id="compareOnDesc">尚未完成此组</small><div class="compare-bars" id="compareOnBars" aria-hidden="true"></div><button class="lab-button lab-secondary" type="button" data-run-policy="on">运行这一组</button></div>
+          <p id="compareConclusion" role="status">完成两组，亲眼比较同一操作的实际交付份数。</p>
+        </div>
+      </div>
+      <div class="lab-evidence">
         <details class="harness-detail">
-          <summary>查看完整执行轨迹（按实际发生顺序）</summary>
+          <summary>展开真实状态 <span>消息 <b class="mono" id="messageCount">1</b> 条 · 虚拟文件</span></summary>
+          <div class="harness-fixtures">
+            <div><h4>消息历史 / 下一轮模型输入</h4><ol class="harness-messages" id="messages"></ol></div>
+            <div><h4>虚拟文件</h4><pre class="harness-file" id="workspace">release-note.md 尚不存在</pre></div>
+          </div>
+        </details>
+        <details class="harness-detail">
+          <summary>当前事件的完整输入 / 输出</summary>
+          <pre class="harness-json" id="payload">尚无事件</pre>
+        </details>
+        <details class="harness-detail">
+          <summary>完整执行日志</summary>
           <ol class="harness-trace" id="trace"></ol>
         </details>
         <details class="harness-detail">
-          <summary>查看上次模型输入快照（不会被后来消息修改）</summary>
+          <summary>上次模型输入快照（不会被后来消息修改）</summary>
           <pre class="harness-json" id="request">尚没有模型请求</pre>
         </details>
         <details class="harness-detail">
@@ -153,7 +249,11 @@
         </details>
       </div>
     </div>
-    <div class="note"><b>一次实验能观察到什么</b>选「首次检索超时」，失败回执也进入消息历史；模型收到失败后才能重新请求。选 2 次预算，流程可能在读回校验前停住。审批拒绝后，返回拒绝结果，不执行写入。模型不会因为 UI 显示一个调用卡片就自动获得工具结果。</div>
+    <div class="lab-lesson">
+      <span class="lab-eyebrow">TRY IT</span>
+      <div><b>回执丢失 ≠ 没有写入。</b><p>点击「回执丢失」挑战，先关闭幂等完成一次，再开启保护重开。两次写入请求的操作 ID 一样；对照实际交付登记，而不是只看模型说成功。</p></div>
+      <a href="#contracts">理解为什么 →</a>
+    </div>
   </section>
 
   <section class="ch agent-ch" id="contracts">
@@ -163,7 +263,7 @@
       <div class="card"><h4>执行 ≠ 回填</h4><p>工具有独立的回执。用 tool_call_id 与请求配对，追加到消息历史；下一轮输入才含这条真实结果。失败也应回填有结构的错误，不能伪装成成功。</p></div>
       <div class="card"><h4>完成 ≠ 自称完成</h4><p>写入回执证明发生过写入；读回文本与有来源的清单对照才算验收。本课设置调用预算、有限重试和写入审批，未验收必须明确停止。</p></div>
     </div>
-    <div class="note"><b>Checkpoint 不等于长期记忆</b>本课每次状态变化都把实验状态保存到本标签页的 sessionStorage，刷新后停在恢复的阶段。如果写入曾完成但回执还没进入历史，接下来应回填而不是重写。这里的文件也在实验状态内，因此能展示确定性的恢复过程。真实系统还有外部数据库/文件与状态双写的崩溃窗口，需要幂等键、持久回执或事务恢复。试试「写入成功但回执丢失」：模拟存储把内容与成功回执一起记录，重试的操作 ID 不变，工具调用 ID 不同，执行尝试为两次，但实际只写一次。这个保证来自本课的虚拟存储设计，不等同任意外部系统的 exactly-once 保证。真实 <a href="https://docs.langchain.com/oss/javascript/langgraph/interrupts">LangGraph interrupt</a> 恢复时会重新进入受影响的节点，并非从函数中断行继续；本实验只是显式阶段状态机。</div>
+    <div class="note"><b>Checkpoint 不等于长期记忆</b>本课每次状态变化都把实验状态保存到本标签页的 sessionStorage，刷新后停在恢复的阶段。如果写入曾完成但回执还没进入历史，接下来应回填而不是重写。这里的文件也在实验状态内，因此能展示确定性的恢复过程。真实系统还有外部数据库/文件与状态双写的崩溃窗口，需要幂等键、持久回执或事务恢复。试试「写入成功但回执丢失」：关闭幂等时，重试会再次写入，并新增一份交付登记（同一路径的虚拟文件被覆盖，不是两个文件）；开启幂等时，模拟存储把内容与成功回执一起记录，重试的操作 ID 不变、工具调用 ID 不同，两次尝试只有一份交付登记。这个保证来自本课的虚拟存储设计，不等同任意外部系统的 exactly-once 保证。真实 <a href="https://docs.langchain.com/oss/javascript/langgraph/interrupts">LangGraph interrupt</a> 恢复时会重新进入受影响的节点，并非从函数中断行继续；本实验只是显式阶段状态机。</div>
     <div class="eq">
       <div class="eq-label">运行契约 · 极简伪代码</div>
       <pre><code>while model_calls &lt; budget:
@@ -187,7 +287,7 @@ return incomplete("budget exhausted")</code></pre>
       <details><summary>工具刚执行完，下一轮模型已经拿到结果了吗？</summary><p>还没有。先停在「回填」阶段，检查实验文件或回执；然后按下一步，带有同一个调用 ID 的 tool 消息才进入历史。再下一步检查最新请求快照。</p></details>
       <details><summary>第一次写入已经批准，刷新会再执行一次吗？</summary><p>在实际写入完成后、回填前重载页面。恢复阶段仍是「回填」，写入计数保持 1。继续直到读回验证结束，确认不会重写。若在审批时刷新，则依然等待审批。</p></details>
       <details><summary>预算设为 3，为什么有文件也不一定完成？</summary><p>正常路径中，第 1 次请求检索，第 2 次请求写入，第 3 次请求读取。还需下一次模型请求根据读回回执作最终判断；预算耗尽会停止而非宣称成功。试完再将预算设为 4 或 6 进行对照。</p></details>
-      <details><summary>写入已经成功，但回执丢失，重试会不会写两次？</summary><p>选择「写入成功但回执丢失」。第一次批准后，虚拟文件已存在，但模型只收到 ack_lost。继续同一操作 ID 的第二次请求并批准，存储返回原回执，实际写入计数仍为 1，尝试计数为 2。最后读回核验。每次工具调用 ID 不同，操作 ID 相同。</p></details>
+      <details><summary>写入已经成功，但回执丢失，重试会不会写两次？</summary><p>选择「写入成功但回执丢失」，先关闭幂等，两次均批准，观察 2 份交付登记；再开启幂等重开，第二次尝试返回原回执，实际只有 1 份。两次都可能通过内容读回，但只有幂等版避免重复副作用。每次工具调用 ID 不同，操作 ID 相同。</p></details>
       <details><summary>遇到两次超时，为什么不能一直重试？</summary><p>在「连续检索超时」中，第一次错误回填后允许重试一次。第二次超时后下一轮返回未完成。两次工具错误和停止原因可查，实验文件仍为空。</p></details>
     </div>
     <p class="harness-sub">接下来将沿相同的执行契约深入 Memory、MCP 和 Skills。它们是持续扩展的课程方向，不是当前已经上线的空白章节。</p>

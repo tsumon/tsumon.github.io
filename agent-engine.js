@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const VERSION = 2;
+  const VERSION = 3;
   const WRITE_ACTION = 'release-report-v1';
   const REPORT = 'release-note.md';
   const GOAL = '查找发布门禁，写成发布清单，并读回复核。';
@@ -23,14 +23,14 @@
   const copy = value => JSON.parse(JSON.stringify(value));
   const error = (code, message, retryable = false) => ({ ok: false, code, message, retryable });
 
-  function makeState(scenario = 'normal', budget = 6) {
-    if (!SCENARIOS.includes(scenario) || !Number.isInteger(budget) || budget < 1 || budget > 10) {
+  function makeState(scenario = 'normal', budget = 6, idempotency = true) {
+    if (!SCENARIOS.includes(scenario) || !Number.isInteger(budget) || budget < 1 || budget > 10 || typeof idempotency !== 'boolean') {
       throw new Error('Invalid scenario or model-call budget');
     }
     return {
-      version: VERSION, scenario, budget, phase: 'model', modelCalls: 0,
+      version: VERSION, scenario, budget, idempotency, phase: 'model', modelCalls: 0,
       pending: null, receipt: null, authorized: false, searchAttempts: 0,
-      writes: 0, writeAttempts: 0, committedAction: null, files: {}, messages: [{ role: 'user', content: GOAL }],
+      writes: 0, writeAttempts: 0, committedAction: null, files: {}, deliveries: [], messages: [{ role: 'user', content: GOAL }],
       requests: [], events: [], answer: null,
     };
   }
@@ -129,7 +129,7 @@
       s.writeAttempts++;
       // Tool-call IDs pair individual request/response messages. The stable
       // semantic action ID is a separate idempotency key across retries.
-      if (s.committedAction) {
+      if (s.idempotency && s.committedAction) {
         if (JSON.stringify(s.committedAction.args) !== JSON.stringify(call.args)) {
           return error('idempotency_conflict', '同一操作 ID 的参数发生变化');
         }
@@ -137,11 +137,17 @@
       }
       s.files[call.args.path] = { text: call.args.text, sources: copy(call.args.sources) };
       s.writes++;
+      // Writing the same path updates the virtual file, but each actual
+      // execution also appends a release delivery record. This observable
+      // side effect is what unprotected retries can duplicate.
+      const delivery = { id: 'delivery-' + s.writes, action_id: call.args.action_id,
+        path: call.args.path, text: call.args.text, sources: copy(call.args.sources) };
+      s.deliveries.push(delivery);
       const receipt = { ok: true, path: call.args.path, written: true,
-        action_id: call.args.action_id, sources: copy(call.args.sources) };
+        action_id: call.args.action_id, delivery_id: delivery.id, sources: copy(call.args.sources) };
       // The mock store atomically records content and the success receipt.
-      s.committedAction = { args: copy(call.args), receipt: copy(receipt) };
-      if (s.scenario === 'ack-lost') {
+      if (s.idempotency) s.committedAction = { args: copy(call.args), receipt: copy(receipt) };
+      if (s.scenario === 'ack-lost' && s.writeAttempts === 1) {
         return { ...error('ack_lost', '回执传输中断；写入结果未知，请携带同一操作 ID 查询或重试', true),
           action_id: call.args.action_id };
       }
@@ -239,12 +245,27 @@
   function restore(serialized) {
     try {
       const s = JSON.parse(serialized);
+      // Preserve checkpoints made by the earlier, always-protected lesson.
+      if (s?.version === 2) {
+        s.version = VERSION;
+        s.idempotency = true;
+        const legacy = s.files?.[REPORT];
+        s.deliveries = s.writes === 1 && legacy
+          ? [{ id: 'delivery-1', action_id: WRITE_ACTION, path: REPORT,
+              text: legacy.text, sources: copy(legacy.sources) }] : [];
+      }
       if (!s || s.version !== VERSION || !SCENARIOS.includes(s.scenario)
           || !STAGES.includes(s.phase) || !Number.isInteger(s.budget) || s.budget < 1 || s.budget > 10
           || !Number.isInteger(s.modelCalls) || s.modelCalls < 0 || s.modelCalls > s.budget
-          || !Number.isInteger(s.writes) || s.writes < 0 || s.writes > 1
+          || !Number.isInteger(s.writes) || s.writes < 0 || s.writes > 2
+          || typeof s.idempotency !== 'boolean'
+          || (s.idempotency && s.writes > 1)
+          || !Array.isArray(s.deliveries) || s.deliveries.length !== s.writes
+          || !s.deliveries.every((d, i) => d.id === 'delivery-' + (i + 1) &&
+              d.action_id === WRITE_ACTION && d.path === REPORT && typeof d.text === 'string' &&
+              Array.isArray(d.sources))
           || !Number.isInteger(s.writeAttempts) || s.writeAttempts < s.writes || s.writeAttempts > 2
-          || Boolean(s.committedAction) !== (s.writes === 1)
+          || Boolean(s.committedAction) !== (s.idempotency && s.writes === 1)
           || !Number.isInteger(s.searchAttempts) || s.searchAttempts < 0 || s.searchAttempts > 2
           || typeof s.authorized !== 'boolean' || !Array.isArray(s.messages)
           || s.messages[0]?.role !== 'user' || !Array.isArray(s.requests)
@@ -258,7 +279,7 @@
           || !backIds.every(id => callIds.includes(id))
           || callIds.length - backIds.length !== (active ? 1 : 0)
           || (active && (s.pending.id !== callIds.at(-1) || backIds.includes(s.pending.id)))) return null;
-      if ((s.writes === 1) !== Boolean(s.files[REPORT])
+      if ((s.writes > 0) !== Boolean(s.files[REPORT])
           || (s.files[REPORT] && typeof s.files[REPORT].text !== 'string')) return null;
       return s;
     } catch {
