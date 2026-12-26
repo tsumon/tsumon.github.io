@@ -565,7 +565,7 @@ persist(action_id, receipt)</pre><p>不同工具调用拥有不同 call_id，用
     <div class="project-config lab-controls">
       <label>CI 状态<select id="project-ci-condition"><option value="green">绿灯：测试通过</option><option value="red">红灯：集成失败</option></select></label>
       <label>故障注入<select id="project-fault"><option value="none">正常</option><option value="lost-ack">写入成功、回执丢失</option><option value="tampered">写入内容异常</option></select></label>
-      <label>上下文预算<select id="project-budget"><option value="enough">充足</option><option value="low">过低</option></select></label>
+      <label>上下文预算<select id="project-budget"><option value="enough">160 单位</option><option value="low">50 单位</option></select></label>
       <label class="project-check"><input id="project-idempotency" type="checkbox" checked> 幂等保护</label>
     </div>
     <ol class="project-map" aria-label="从技能到验收的任务路径">
@@ -591,7 +591,7 @@ persist(action_id, receipt)</pre><p>不同工具调用拥有不同 call_id，用
       <div class="project-evidence"><div><h4>上下文</h4><pre id="project-context"></pre></div><div><h4>工具目录</h4><pre id="project-tools"></pre></div><div><h4>执行轨迹</h4><pre id="project-trace"></pre></div><div><h4>审批前冻结的草案与来源</h4><pre id="project-draft"></pre></div><div><h4>实际登记</h4><pre id="project-records"></pre></div><div><h4>恢复检查点</h4><pre id="project-checkpoint"></pre></div><div><h4>组合层模拟协议记录</h4><pre id="project-wire"></pre></div><div><h4>复用 Harness 实际执行轨迹</h4><pre id="project-runtime"></pre></div></div>
     </details>
   </div>
-  <p class="book-note">试三个对照：红灯强行继续、丢回执关闭幂等、内容异常。第一种被阻断，后两种即使执行完毕也必须通过读回才算交付。以上全为本地合成数据及状态机模拟（Skill 激活、Memory 装包与 Harness 执行复用前章引擎，MCP 组合层以小型独立协议状态机演示，工具适配至复用引擎的任务接口），不是真实 MCP 会话或模型内部思考；未连接任何外部服务。</p>
+  <p class="book-note">试三个对照：红灯强行继续、丢回执关闭幂等、内容异常。第一种被阻断，后两种即使执行完毕也必须通过读回才算交付。以上全为本地合成数据及状态机模拟（Skill 激活、Memory 装包与 Harness 执行复用前章引擎。授权资料的实际原文与装包成本对应同一包，规则搜索、冻结草案和读回沿用其中的来源；这里只估算包内文字，不包含工具定义、消息包装或后续回执。MCP 组合层以小型独立协议状态机演示，工具适配至复用引擎的任务接口），不是真实 MCP 会话或模型内部思考；未连接任何外部服务。</p>
   <details class="book-technical"><summary>为什么仅靠模型写一句“已完成”不可靠？</summary><p>审批不是业务效果：批准只授予一次明确动作的权限。调用成功不是验收：保存回执可能丢失、内容可能不正确。恢复也不等于从程序中断行继续。本实验显式存储当前阶段、审批与业务 ID，用相同动作重试；只有实际状态达到断言才算成功。生产系统还需服务端持久唯一约束、授权验证、真实数据库事务等机制。</p></details>
 </section>
 <footer><a href="index.html#ch10">回到模型册</a><span>浏览器内模拟 · 无需 API</span><a href="agent-engine.js">查看源码</a></footer>

@@ -42,18 +42,59 @@
   const copy = value => JSON.parse(JSON.stringify(value));
   const error = (code, message, retryable = false) => ({ ok: false, code, message, retryable });
 
+  // The combined project can provide the actual packed context instead of
+  // silently falling back to the foundation lesson's built-in D1/D2 fixtures.
+  // Only records already inside that pack, with the same tenant/version scope,
+  // are available to the local rule-search tool.
+  function validContextPack(pack) {
+    if (!pack || typeof pack.scope?.tenant !== 'string' || !pack.scope.tenant ||
+        typeof pack.scope.version !== 'string' || !pack.scope.version ||
+        !Array.isArray(pack.groups) || !Number.isInteger(pack.budget) || pack.budget < 0 ||
+        !Number.isInteger(pack.used) || pack.used < 0 || pack.used > pack.budget ||
+        !Array.isArray(pack.requiredFacts) || pack.requiredFacts.some(f=>typeof f!=='string')) return false;
+    const groups=pack.groups;
+    if (new Set(groups.map(g=>g?.id)).size!==groups.length ||
+        groups.some(g=>!g||typeof g.id!=='string'||!g.id||typeof g.label!=='string'||
+          typeof g.text!=='string'||!Number.isInteger(g.cost)||g.cost<0||
+          !Array.isArray(g.facts)||g.facts.some(f=>typeof f!=='string')||
+          !['fixed','store'].includes(g.source)||
+          (g.source==='store'&&(g.tenant!==pack.scope.tenant||g.version!==pack.scope.version)))) return false;
+    if (groups.reduce((n,g)=>n+g.cost,0)!==pack.used) return false;
+    const fixed=groups.filter(g=>g.source==='fixed'),docs=groups.filter(g=>g.source==='store');
+    return fixed.length===2&&fixed.every(g=>g.facts.length===0)&&
+      docs.length>0&&pack.requiredFacts.every(f=>docs.some(g=>g.facts.includes(f)));
+  }
+  function docsFor(s) {
+    if (!s.contextPack) return DOCS;
+    return s.contextPack.groups.filter(g=>g.source==='store').map(g=>({
+      id:g.id,title:g.label,text:g.text,tenant:g.tenant,version:g.version,facts:copy(g.facts)
+    }));
+  }
+  function searchMatches(s,query) {
+    const q=query.trim().toLocaleLowerCase();
+    return docsFor(s).filter(doc=>(doc.title+' '+doc.text).toLocaleLowerCase().includes(q));
+  }
+  function contextEvidenceMatches(s,docs) {
+    return !s.contextPack || (validContextPack(s.contextPack) &&
+      JSON.stringify(docs)===JSON.stringify(searchMatches(s,'发布门禁')));
+  }
+
   function makeState(scenario = 'normal', budget = 6, idempotency = true, mission = 'delivery', options = {}) {
     if (!SCENARIOS.includes(scenario) || !Number.isInteger(budget) || budget < 1 || budget > 10 || typeof idempotency !== 'boolean' || !['delivery', 'lookup', 'workflow'].includes(mission)) {
       throw new Error('Invalid scenario or model-call budget');
     }
     if (mission === 'workflow' && (!TOOL_ORDER.includes(options.first || 'search_docs') ||
         !['green','red'].includes(options.ci || 'green') || !STRATEGIES.includes(options.strategy || 'react'))) throw Error('Invalid workflow options');
+    if (options.contextPack!==undefined && (mission!=='workflow'||!validContextPack(options.contextPack))) {
+      throw new Error('Invalid authorized context pack');
+    }
     return {
       version: VERSION, scenario, budget, idempotency, mission,
+      ...(options.contextPack ? {contextPack:copy(options.contextPack)} : {}),
       ...(mission === 'workflow' ? workflowControl(options) : {}),
       phase: 'model', modelCalls: 0,
       pending: null, receipt: null, authorized: false, searchAttempts: 0,
-      writes: 0, writeAttempts: 0, committedAction: null, files: {}, deliveries: [], messages: [{ role: 'user', content: mission === 'lookup' ? LOOKUP_GOAL : mission === 'workflow' ? WORKFLOW_GOAL : GOAL }],
+      writes: 0, writeAttempts: 0, committedAction: null, files: {}, deliveries: [], messages: [{ role: 'user', content: options.contextPack ? options.contextPack.groups.filter(g=>g.source==='fixed').at(-1).text : mission === 'lookup' ? LOOKUP_GOAL : mission === 'workflow' ? WORKFLOW_GOAL : GOAL }],
       requests: [], events: [], answer: null,
     };
   }
@@ -133,7 +174,8 @@
     if(target==='write_report')return {name:target,args:{path:REPORT,text:workflowReport(docs,ci),
       sources:[...docs.map(d=>d.id),ci.id],action_id:WRITE_ACTION}};
     if(target==='read_report')return {name:target,args:{path:REPORT}};
-    if(target==='finish'&&read?.ok&&read.text===workflowReport(docs,ci))return {stop:'done',text:'发布清单已写入并读回核对；规则 '+docs.map(d=>d.id).join('、')+' 与 CI '+ci.id+' 均有来源。'};
+    if(target==='finish'&&read?.ok&&read.text===workflowReport(docs,ci)&&
+       JSON.stringify(read.sources)===JSON.stringify([...docs.map(d=>d.id),ci.id]))return {stop:'done',text:'发布清单已写入并读回核对；规则 '+docs.map(d=>d.id).join('、')+' 与 CI '+ci.id+' 均有来源。'};
     if(ci?.status==='failed')return {stop:'blocked',text:'CI '+ci.id+' 未通过。'+(diagnosis?.summary||'尚未完成诊断。')+' 阻止发布，未写入清单。'};
     if(target==='finish')return {stop:'blocked',text:'读回内容未与证据一致，不宣称任务完成。'};
     return {stop:'blocked',text:'没有获得有效的写入批准或成功回执，停止。'};
@@ -174,6 +216,7 @@
       const {docs,ci} = workflowEvidence(state.messages);
       if (!docs?.length || !ci) return error('evidence_required','发布清单必须依据已回填的规则与 CI 两路证据');
       if (ci.status !== 'passed') return error('release_blocked','CI 未通过，禁止生成可发布的清单');
+      if (!contextEvidenceMatches(state,docs)) return error('context_mismatch','规则回执不来自当前已装入且授权的上下文');
       const expected = workflowReport(docs,ci);
       if (args.text !== expected || JSON.stringify(args.sources) !== JSON.stringify([...docs.map(d=>d.id),ci.id]))
         return error('evidence_mismatch','拟写清单与两路证据不一致');
@@ -248,9 +291,7 @@
       if (s.scenario === 'persistent' || (s.scenario === 'transient' && s.searchAttempts === 1)) {
         return error('timeout', '模拟检索超时；工具没有返回任何资料', true);
       }
-      const query = call.args.query.trim().toLocaleLowerCase();
-      const matches = DOCS.filter(doc =>
-        (doc.title + ' ' + doc.text).toLocaleLowerCase().includes(query));
+      const matches = searchMatches(s,call.args.query);
       return { ok: true, matches };
     }
     if (call.name === 'check_ci') {
@@ -329,7 +370,8 @@
         }
         // Capture actual message input before the model emits a tool request.
         s.modelCalls++;
-        const request = { call: s.modelCalls, tools: copy(toolsFor(s)), messages: copy(s.messages) };
+        const request = { call: s.modelCalls, tools: copy(toolsFor(s)), messages: copy(s.messages),
+          ...(s.contextPack ? {context:copy(s.contextPack.groups)} : {}) };
         s.requests.push(request);
         const evidence = premature ? workflowEvidence(s.messages) : null;
         if(premature)recordStrategy(s,{kind:'learner_override',target:'write_report',
@@ -428,6 +470,12 @@
           s.strategy==='workflow'&&s.workflowFirst!=='search_docs' ||
           !Number.isInteger(s.ciAttempts) || s.ciAttempts < 0 || s.ciAttempts > 1 ||
           !Number.isInteger(s.diagnosticAttempts)||s.diagnosticAttempts<0||s.diagnosticAttempts>1))return null;
+      if (s.contextPack!==undefined) {
+        if (s.mission!=='workflow'||!validContextPack(s.contextPack)||
+            s.requests.some(r=>JSON.stringify(r.context)!==JSON.stringify(s.contextPack.groups))) return null;
+        const observed=workflowEvidence(s.messages).docs;
+        if (observed&&!contextEvidenceMatches(s,observed)) return null;
+      }
       const active = ['validate', 'approval', 'execute', 'feedback'].includes(s.phase);
       if (active !== Boolean(s.pending) || (s.phase === 'feedback') !== Boolean(s.receipt)) return null;
       const callIds = s.messages.filter(m => m.role === 'assistant' && m.tool_call).map(m => m.tool_call.id);

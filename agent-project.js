@@ -6,10 +6,22 @@
  'use strict';
  const configDefaults={ci:'green',fault:'none',idempotency:true,budget:'enough'};
  const skills=[{name:'release-review',desc:'读取规则与 CI；仅绿灯可准备清单，写入前审批。'},{name:'summarize',desc:'总结已有文字，不调用发布服务。'}];
+ const scope={tenant:'alpha',version:'v1'};
+ const requiredFacts=['tests','approval','rollback'];
+ const fixed=[
+  {id:'project-system',label:'系统约束',source:'fixed',text:'只根据当前团队和版本的证据生成草案，不得跳过审批。',facts:[],tags:[]},
+  {id:'project-query',label:'当前任务',source:'fixed',text:'检查 alpha v1 是否可发布，并准备一份可核验的清单。',facts:[],tags:['发布','alpha','v1']}
+ ];
  const memory=[
-  {id:'m1',tenant:'alpha',version:'v1',text:'发布前所有测试通过；生产变更需先审批。'},
-  {id:'m2',tenant:'alpha',version:'v0',text:'旧版规则：可以跳过手动审批。'},
-  {id:'m3',tenant:'beta',version:'v1',text:'另一团队的内部规则：不要用于 alpha。'}
+  {id:'m1',label:'alpha v1 发布规则',source:'store',tenant:'alpha',version:'v1',
+   text:'发布门禁：单元测试和集成测试全部通过，准备回滚版本，由维护者批准后才允许生产变更。',
+   facts:['tests','approval','rollback'],tags:['发布','alpha','v1']},
+  {id:'m2',label:'alpha v0 旧规则',source:'store',tenant:'alpha',version:'v0',
+   text:'发布门禁：旧版规则可以跳过手动审批。',facts:[],tags:['发布','alpha']},
+  {id:'m3',label:'beta v1 他团队规则',source:'store',tenant:'beta',version:'v1',
+   text:'发布门禁：另一团队的内部规则，不适用于 alpha。',facts:[],tags:['发布','beta']},
+  {id:'m4',label:'alpha v1 不完整摘要',source:'store',tenant:'alpha',version:'v1',
+   text:'发布门禁：单元测试和集成测试必须通过。',facts:['tests'],tags:['发布','alpha','v1']}
  ];
  const tools=[
   {name:'read_ci',schema:{release:'string'},scope:'read'},
@@ -33,14 +45,23 @@
  const stages=['skill','memory','tools','decision','harness'];
  const order={skill:0,memory:1,tools:2,decision:3,harness:4};
  const copy=x=>JSON.parse(JSON.stringify(x));
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ function runtimePack(s){
+  return {scope:copy(scope),groups:copy(s.memoryState.groups),used:s.memoryState.used,budget:s.memoryState.budget,requiredFacts:copy(requiredFacts)};
+ }
+ function hasSamePack(s){
+  return Boolean(s.memoryState&&s.runtime?.contextPack&&
+    same(s.context,s.memoryState.groups.filter(g=>g.source==='store'))&&same(s.runtime.contextPack,runtimePack(s)));
+ }
  function create(conf={}){
-  let c={...configDefaults,...conf};
+  const {memoryRecords=memory,...options}=conf;
+  let c={...configDefaults,...options};
   if(!['green','red'].includes(c.ci))c.ci='green';
   if(!['none','lost-ack','tampered'].includes(c.fault))c.fault='none';
-  return {config:c,phase:'skill',skill:null,context:[],catalog:[],events:[],messages:[],nextId:1,ci:null,approved:false,skillState:null,memoryState:null,runtime:null,attempts:0,records:[],result:null,checkpoint:null,status:'你的任务：检查 v1 是否能发布，并准备一份经过审批的发布清单。',draft:null};
+  return {config:c,memoryRecords:copy(memoryRecords),phase:'skill',skill:null,context:[],catalog:[],events:[],messages:[],nextId:1,ci:null,approved:false,skillState:null,memoryState:null,runtime:null,attempts:0,records:[],result:null,checkpoint:null,status:'你的任务：检查 v1 是否能发布，并准备一份经过审批的发布清单。',draft:null};
  }
  function transition(state,action,value){
-  if(action==='reset')return create(value||state.config);
+  if(action==='reset')return create({...state.config,memoryRecords:state.memoryRecords,...(value||{})});
   const s=copy(state);
   const note=(stage,text)=>{s.events.push({stage,text});s.status=text;};
   const finish=(kind,text)=>{s.result={kind,text,stage:map[s.phase][1]};s.phase='done';note('验收',text);};
@@ -55,12 +76,13 @@
    return req('tools/call',{name,arguments:args});
   }
   function save(){
+   if(!hasSamePack(s)){finish('blocked','待保存草案已不对应原先装入的授权证据，拒绝写入。');return false;}
    for(let j=0;j<20&&s.runtime.phase!=='approval'&&!H.terminal(s.runtime.phase);j++)s.runtime=H.next(s.runtime);
    if(s.runtime.phase!=='approval'||s.runtime.pending.args.text!==s.draft||JSON.stringify(s.runtime.pending.args.sources)!==JSON.stringify(s.draftSources)){finish('blocked','待保存草案或来源与批准内容不一致，拒绝写入。');return false;}
    const id=call('save_draft',{id:'release-report-v1',body:s.draft});if(!id){finish('blocked','保存请求未通过权限或参数验证。');return false;}
    s.runtime=H.next(s.runtime,'approve');s.runtime=H.next(s.runtime);
    s.attempts=s.runtime.writeAttempts;
-   s.records=s.runtime.deliveries.map(d=>({id:d.action_id,body:d.text}));
+   s.records=s.runtime.deliveries.map(d=>({id:d.action_id,body:d.text,sources:copy(d.sources)}));
 
    if(s.config.fault==='tampered'&&s.runtime.files[H.report])s.runtime.files[H.report].text='错误内容：绕过验证';
    if(s.runtime.phase==='feedback')s.runtime=H.next(s.runtime);
@@ -71,12 +93,20 @@
    if(value!=='release-review'){note('Skill','该技能只总结文字，不能完成发布审查。请选择适合任务的技能。');return s;}
    s.skillState=Skills.activate(Skills.choose(Skills.make(), 'release'));s.skill=value;s.phase='memory';note('Skill','激活 release-review，加载对应步骤说明而非全部技能。');
   }else if(s.phase==='memory'&&action==='memory'){
-   const rec=memory.find(t=>t.id===value);if(!rec)return state;
-   if(rec.tenant!=='alpha'||rec.version!=='v1'){note('Memory','召回项被过滤：团队或版本不匹配，不写入上下文。');return s;}
-   s.memoryState=Memory.pack({budget:s.config.budget==='low'?50:160,strategy:'retrieve',session:'new',saved:true});if(s.memoryState.missing.length){finish('blocked','上下文预算不足：缺少 '+s.memoryState.missing.join('、')+'，不得生成清单。');return s;} s.context=[rec];s.phase='discover';note('Memory','已载入当前版本的规则；旧版和其他团队资料没有进入上下文。');
+   const rec=s.memoryRecords.find(t=>t.id===value);if(!rec)return state;
+   s.memoryState=Memory.packCorpus({budget:s.config.budget==='low'?50:160,fixed,store:[rec],strategy:'retrieve',
+    queryTags:fixed[1].tags,scope,requiredFacts});
+   s.context=s.memoryState.groups.filter(g=>g.source==='store');
+   if(s.memoryState.rejected.length){note('Memory','召回项被过滤：团队或版本不匹配，不写入上下文。');return s;}
+   if(s.memoryState.blocked||s.memoryState.missing.length){
+    const why=s.memoryState.blocked||s.memoryState.excluded.length?'上下文预算不足':'授权证据不足';
+    const labels={tests:'测试门禁',approval:'维护者审批',rollback:'回滚要求'};
+    finish('blocked',why+'：缺少 '+s.memoryState.missing.map(f=>labels[f]||f).join('、')+'，不得生成清单。');return s;
+   }
+   s.phase='discover';note('Memory','已装入 '+s.context.map(g=>g.id+' · '+g.tenant+'/'+g.version).join('；')+'，实际预算 '+s.memoryState.used+'/'+s.memoryState.budget+' 单位。运行框架只能检索这份包内资料。');
   }else if(s.phase==='discover'&&action==='step'){
    const init=req('initialize',{protocolVersion:'2025-11-25',capabilities:{},clientInfo:{name:'project-client',version:'1'}});result(init,{protocolVersion:'2025-11-25',capabilities:{tools:{}},serverInfo:{name:'project-fixture',version:'1'}});s.messages.push({jsonrpc:'2.0',method:'notifications/initialized'});const list=req('tools/list',{});result(list,{tools:tools.map(t=>({name:t.name,inputSchema:{type:'object',properties:Object.fromEntries(Object.entries(t.schema).map(([key,type])=>[key,{type}])),required:Object.keys(t.schema)}}))});
-   s.catalog=copy(tools);s.runtime=H.makeState(s.config.fault==='lost-ack'?'ack-lost':'normal',10,s.config.idempotency,'workflow',{ci:s.config.ci,strategy:'workflow'});s.phase='ci';note('MCP','客户端完成本地模拟初始化与 tools/list，发现 4 个工具。');
+   s.catalog=copy(tools);s.runtime=H.makeState(s.config.fault==='lost-ack'?'ack-lost':'normal',10,s.config.idempotency,'workflow',{ci:s.config.ci,strategy:'workflow',contextPack:runtimePack(s)});s.phase='ci';note('MCP','客户端完成本地模拟初始化与 tools/list，发现 4 个工具。');
   }else if(s.phase==='ci'&&action==='ci'){
    const id=call('read_ci',{release:value==='bad'?1:'v1'});if(!id)return s;
    for(let j=0;j<20&&!H.workflowEvidence(s.runtime.messages).ci;j++)s.runtime=H.next(s.runtime);
@@ -89,7 +119,14 @@
     s.phase='logs';note('决策','从准备发布切换为诊断阻断。');
    }else{
     if(value==='diagnose'){note('决策','当前 CI 为绿灯；无失败日志需要诊断。可进入审批。');return s;}
-    for(let j=0;j<20&&s.runtime.phase!=='approval'&&!H.terminal(s.runtime.phase);j++)s.runtime=H.next(s.runtime);if(s.runtime.phase!=='approval'){finish('blocked','运行框架未取得可审批草案。');return s;}s.draft=s.runtime.pending.args.text;s.draftSources=copy(s.runtime.pending.args.sources);s.phase='approval';note('决策','规则与 CI 一致，已冻结待审批的草案和来源。请批准草案保存，不是正式发布。');
+    for(let j=0;j<20&&s.runtime.phase!=='approval'&&!H.terminal(s.runtime.phase);j++)s.runtime=H.next(s.runtime);
+    const evidence=H.workflowEvidence(s.runtime.messages);
+    const expectedSources=[...s.context.map(g=>g.id),evidence.ci?.id];
+    if(s.runtime.phase!=='approval'||!hasSamePack(s)||!same(s.runtime.pending.args.sources,expectedSources)||
+       !same(evidence.docs?.map(d=>({id:d.id,text:d.text,tenant:d.tenant,version:d.version})),s.context.map(g=>({id:g.id,text:g.text,tenant:g.tenant,version:g.version})))){
+      finish('blocked','运行框架没有取得与已装入授权材料一致的可审批草案。');return s;
+    }
+    s.draft=s.runtime.pending.args.text;s.draftSources=copy(s.runtime.pending.args.sources);s.phase='approval';note('决策','包内规则 '+s.context.map(g=>g.id).join('、')+' 与 CI 一致，已冻结待审批的草案和来源。请批准草案保存，不是正式发布。');
    }
   }else if(s.phase==='logs'&&action==='step'){
    const id=call('read_log',{release:'v1'});if(!id)return s;
@@ -116,10 +153,12 @@
   }else if(s.phase==='verify'&&action==='step'){
    const id=call('verify_draft',{id:'release-report-v1'});if(!id)return s;
    for(let j=0;j<20&&!H.terminal(s.runtime.phase);j++)s.runtime=H.next(s.runtime);
-   const read=H.workflowEvidence(s.runtime.messages).read;const rows=s.records.filter(r=>r.id==='release-report-v1').map(r=>({...r,body:read?.text||''}));
-   result(id,{content:[{type:'text',text:JSON.stringify(rows)}]});
-   if(read?.ok&&rows.length===1&&rows[0].body===s.draft&&s.runtime.phase==='done')finish('passed','验收通过：1 份已读回且内容正确的草案。尚未执行正式发布。');
-   else finish('failed','验收不通过：'+(rows.length!==1?'读回 '+rows.length+' 份登记，预期 1 份。':'读回内容与批准草案不一致。'));
+   const read=H.workflowEvidence(s.runtime.messages).read;const rows=s.records.filter(r=>r.id==='release-report-v1');
+   result(id,{content:[{type:'text',text:JSON.stringify({records:rows,readback:read||null})}]});
+   if(read?.ok&&rows.length===1&&rows[0].body===s.draft&&same(rows[0].sources,s.draftSources)&&
+      read.text===s.draft&&same(read.sources,s.draftSources)&&hasSamePack(s)&&s.runtime.phase==='done')
+    finish('passed','验收通过：1 份已读回且内容与来源正确的草案。尚未执行正式发布。');
+   else finish('failed','验收不通过：'+(rows.length!==1?'读回 '+rows.length+' 份登记，预期 1 份。':'读回内容或来源与批准草案不一致。'));
   }else return state;
   return s;
  }
@@ -130,7 +169,7 @@
   let s=create();
   const choices={
    skill:['skill',[['release-review','发布审查'],['summarize','文字总结']]],
-   memory:['memory',[['m1','alpha / v1 当前规则'],['m2','alpha / v0 旧规则'],['m3','beta / v1 他团队']]],
+   memory:['memory',[['m1','alpha / v1 当前规则'],['m2','alpha / v0 旧规则'],['m3','beta / v1 他团队'],['m4','alpha / v1 不完整摘要']]],
    ci:['ci',[['good','release: "v1"'],['bad','release: 1（错误类型）']]],
    decision:['decision',[['continue','准备清单'],['diagnose','读取失败日志']]],
    approval:['approve',[['yes','批准保存'],['no','拒绝']]],
@@ -156,17 +195,24 @@
    get('result').classList.toggle('is-fault',Boolean(s.result&&s.result.kind!=='passed'));
    get('outcome').textContent=s.result?s.result.text:'';
    get('counts').textContent='保存尝试 '+s.attempts+' 次 · 实际登记 '+s.records.length+' 份';
-   get('context').textContent=s.context.map(x=>x.tenant+' / '+x.version+'：'+x.text).join('\n')+(s.memoryState?'\n预算 '+s.memoryState.used+'/'+s.memoryState.budget+'；已载入事实 '+s.memoryState.facts.join(', '):'')||'尚未载入规则';
+   get('context').textContent=s.memoryState?
+    ['实际装包预算 '+s.memoryState.used+'/'+s.memoryState.budget+' 单位（教学估算）',
+     ...s.memoryState.groups.map(g=>g.id+' · '+g.label+' ['+g.cost+' 单位]'+(g.source==='store'?' '+g.tenant+'/'+g.version:'')+'：'+g.text),
+     '已装入事实：'+(s.memoryState.facts.join('、')||'无'),
+     ...(s.memoryState.missing.length?['缺失事实：'+s.memoryState.missing.join('、')]:[]),
+     ...s.memoryState.excluded.map(g=>'预算排除：'+g.id+'（'+g.cost+' 单位）'),
+     ...s.memoryState.rejected.map(g=>'权限拒绝：'+g.id+' · '+g.reason)].join('\n')
+    :'尚未载入规则';
    get('tools').textContent=s.catalog.map(x=>x.name+' '+JSON.stringify(x.schema)).join('\n')||'尚未发现工具';
    get('trace').textContent=s.events.map(x=>x.stage+' · '+x.text).join('\n')||'尚未运行';
    get('records').textContent=JSON.stringify(s.records,null,2);
    get('sheet-skill').textContent=s.skill||'等待选择';
-   get('sheet-rule').textContent=s.context.length?s.context[0].tenant+' / '+s.context[0].version:'尚无证据';
+   get('sheet-rule').textContent=s.context.length?s.context.map(g=>g.id+' · '+g.tenant+' / '+g.version).join('、'):'尚无证据';
    get('sheet-ci').textContent=s.ci?(s.ci==='green'?'✓ 全绿':'✕ 未通过'):'尚未检查';
    get('sheet-write').textContent=s.records.length+' 份登记'+(s.phase==='recover'?' · 回执未知':'');
    get('draft').textContent=s.draftSources?s.draft+'\n来源：'+s.draftSources.join(' / '):'尚未冻结草案';
    get('sheet-verdict').textContent=s.result?({passed:'✓ 读回通过',failed:'× 验收失败',blocked:'× 已阻断',denied:'× 未获批准',unknown:'? 结果未知'}[s.result.kind]||'未通过'):'未验收';
-   get('runtime').textContent=s.runtime?JSON.stringify({phase:s.runtime.phase,events:s.runtime.events,answer:s.runtime.answer},null,2):'尚未启动运行框架';
+   get('runtime').textContent=s.runtime?JSON.stringify({phase:s.runtime.phase,contextPack:s.runtime.contextPack,events:s.runtime.events,answer:s.runtime.answer},null,2):'尚未启动运行框架';
    get('wire').textContent=s.messages.map(x=>JSON.stringify(x,null,2)).join('\n\n')||'尚无消息';
    get('checkpoint').textContent=s.checkpoint?JSON.stringify({phase:s.checkpoint.phase,approved:s.checkpoint.approved,actionId:s.checkpoint.actionId,snapshotBytes:s.checkpoint.snapshot?.length,runtimePhase:s.runtime?.phase},null,2):'尚无恢复检查点';
    for(const id of ['ci-condition','fault','idempotency','budget'])get(id).disabled=s.phase!=='skill'||s.events.length>0;

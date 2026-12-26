@@ -20,27 +20,42 @@
   const distractor=entry('stored-ui','已保存：页面偏好','store','控制台默认深色主题。',[],['页面']);
   const labels={tests:'单元与集成测试',approval:'维护者批准',green:'当前测试状态：已通过',canary:'先灰度一个地区'};
   function overlap(a,b){return a.filter(x=>b.includes(x)).length;}
-  function pack({budget=100,strategy='tail',session='thread',saved=true}={}){
-    const available=session==='new'?[history[4]]:history;
-    const groups=[system,query]; let used=groups.reduce((n,e)=>n+e.cost,0);
-    const excluded=[]; const add=(e)=>{if(used+e.cost<=budget){groups.push(e);used+=e.cost;return true;}excluded.push(e);return false;};
+  function packCorpus({budget,fixed,history=[],store=[],summary=null,strategy='retrieve',queryTags=[],scope=null,requiredFacts=[]}={}){
+    // Cost comes from the actual text, never from a caller's cached estimate.
+    const copyEntry=e=>{const result=JSON.parse(JSON.stringify(e));result.cost=units(result.text);result.facts=Array.isArray(result.facts)?result.facts:[];result.tags=Array.isArray(result.tags)?result.tags:[];return result;};
+    const limit=Number.isFinite(budget)&&budget>=0?budget:0;
+    const required=[...new Set(requiredFacts)], mandatory=(fixed||[]).map(copyEntry), rejected=[];
+    function scoped(e){
+      if(!scope)return true;
+      if(e.tenant!==scope.tenant){rejected.push({id:e.id,reason:'tenant_mismatch'});return false;}
+      if(e.version!==scope.version){rejected.push({id:e.id,reason:'version_mismatch'});return false;}
+      return true;
+    }
+    const available=history.filter(scoped).map(copyEntry), records=store.filter(scoped).map(copyEntry);
+    const packedSummary=summary&&scoped(summary)?copyEntry(summary):null;
+    const fixedCost=mandatory.reduce((n,e)=>n+e.cost,0);
+    if(fixedCost>limit)return {groups:[],used:0,budget:limit,excluded:[],facts:[],missing:required,retained:0,rejected,blocked:true,reason:'fixed_budget_exceeded',fixedCost};
+    const groups=[...mandatory],excluded=[];let used=fixedCost;
+    const add=e=>{if(used+e.cost<=limit){groups.push(e);used+=e.cost;return true;}excluded.push(e);return false;};
     if(strategy==='retrieve'){
-      // Select only authorized saved records with at least one matching topic tag.
-      const store=saved?[savedRule,distractor]:[distractor];
-      const matching=store.filter(e=>overlap(e.tags,query.tags)>0).sort((a,b)=>overlap(b.tags,query.tags)-overlap(a.tags,query.tags));
-      matching.forEach(add); [...available].reverse().forEach(add);
-    } else if(strategy==='summary') {
-      if(session!=='new') add(summary); add(history[4]);
-    } else {
+      const matching=records.filter(e=>overlap(e.tags,queryTags)>0).sort((a,b)=>overlap(b.tags,queryTags)-overlap(a.tags,queryTags));
+      matching.forEach(add);[...available].reverse().forEach(add);
+    }else if(strategy==='summary'){
+      if(packedSummary)add(packedSummary);
+      if(available.length)add(available.at(-1));
+    }else{
       for(const e of [...available].reverse()){
-        if(!add(e)){ // suffix only: first non-fitting message closes contiguous history window
-          for(const older of available.slice(0,available.indexOf(e)).reverse())excluded.push(older);
-          break;
-        }
+        if(!add(e)){for(const older of available.slice(0,available.indexOf(e)).reverse())excluded.push(older);break;}
       }
     }
     const facts=[...new Set(groups.flatMap(e=>e.facts))];
-    return {groups,used,budget,excluded,facts,missing:['tests','approval'].filter(f=>!facts.includes(f)),answer:(facts.includes('tests')?'先通过单元及集成测试。':'缺少测试规则。')+(facts.includes('approval')?'发布前由维护者批准。':'批准人无法确认。')+(facts.includes('green')?' 当前 CI 已通过，尚未获批。':' 当前 CI 状态不明。'),retained:available.filter(e=>groups.some(g=>g.id===e.id)).length};
+    return {groups,used,budget:limit,excluded,facts,missing:required.filter(f=>!facts.includes(f)),retained:available.filter(e=>groups.some(g=>g.id===e.id)).length,rejected,blocked:false,reason:null,fixedCost};
+  }
+  function pack({budget=100,strategy='tail',session='thread',saved=true}={}){
+    const available=session==='new'?[history[4]]:history;
+    const result=packCorpus({budget,fixed:[system,query],history:available,store:saved?[savedRule,distractor]:[distractor],summary:session==='new'?null:summary,strategy,queryTags:query.tags,requiredFacts:['tests','approval']});
+    const {facts}=result;
+    return {...result,answer:(facts.includes('tests')?'先通过单元及集成测试。':'缺少测试规则。')+(facts.includes('approval')?'发布前由维护者批准。':'批准人无法确认。')+(facts.includes('green')?' 当前 CI 已通过，尚未获批。':' 当前 CI 状态不明。')};
   }
   function mount(){
     const $=id=>document.getElementById('mem-'+id);if(!$('budget'))return;
@@ -71,5 +86,5 @@
     $('store-toggle').addEventListener('click',()=>{saved=!saved;update();});
     update();
   }
-  return {units,pack,mount,history,system,query};
+  return {units,pack,packCorpus,mount,history,system,query};
 });

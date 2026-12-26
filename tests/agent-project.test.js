@@ -53,3 +53,73 @@ test('protocol responses match previously issued unique request IDs; lost ACK ha
  assert.deepEqual(saves[0].params.arguments,saves[1].params.arguments);
  assert.equal(p.create().draft,null);
 });
+
+test('actual selected authorized record is the same pack, rule receipt, frozen draft and readback source',()=>{
+ const M=require('../agent-memory.js'),H=require('../agent-engine.js');
+ let s=untilDecision({});
+ assert.deepEqual(s.memoryState.groups.map(g=>g.id),['project-system','project-query','m1']);
+ assert.deepEqual(s.context,s.memoryState.groups.filter(g=>g.source==='store'));
+ assert.equal(s.memoryState.used,s.memoryState.groups.reduce((n,g)=>n+M.units(g.text),0));
+ assert.ok(!s.memoryState.facts.includes('green'));
+ assert.deepEqual(s.runtime.contextPack.groups,s.memoryState.groups);
+ assert.equal(s.runtime.messages[0].content,s.memoryState.groups[1].text);
+ assert(s.runtime.requests.every(r=>JSON.stringify(r.context)===JSON.stringify(s.memoryState.groups)));
+ assert.deepEqual(H.workflowEvidence(s.runtime.messages).docs.map(d=>d.id),['m1']);
+ s=p.transition(s,'decision','continue');
+ assert.deepEqual(s.draftSources,['m1','CI-17']);
+ assert(s.draft.includes(s.context[0].text));assert(!s.draft.includes('[D1]'));assert(!s.draft.includes('[D2]'));
+ const draft=s.draft;
+ s=p.transition(s,'approve','yes');s=p.transition(s,'step');s=p.transition(s,'step');
+ assert.equal(s.result.kind,'passed');assert.equal(s.records[0].body,draft);assert.deepEqual(s.records[0].sources,s.draftSources);
+ assert.deepEqual(H.workflowEvidence(s.runtime.messages).read.sources,s.draftSources);
+});
+
+test('changing authorized rule text changes real packing cost and approved draft, not a built-in fixture',()=>{
+ const M=require('../agent-memory.js'),record={...p.memory[0],text:p.memory[0].text+' 灰度后再放量。'};
+ const a=untilDecision({}),b=untilDecision({memoryRecords:[record]});
+ assert.equal(b.memoryState.used-a.memoryState.used,M.units(record.text)-M.units(p.memory[0].text));
+ const draft=p.transition(b,'decision','continue');
+ assert(draft.draft.includes('灰度后再放量。'));
+ assert.equal(draft.draftSources[0],record.id);
+ assert(!p.transition(a,'decision','continue').draft.includes('灰度后再放量。'));
+});
+
+test('correct scope but incomplete or over-budget actual record blocks before MCP and CI',()=>{
+ let s=p.create();s=p.transition(s,'skill','release-review');s=p.transition(s,'memory','m4');
+ assert.equal(s.result.kind,'blocked');assert.match(s.result.text,/授权证据不足/);
+ assert.deepEqual(s.memoryState.missing,['approval','rollback']);assert.equal(s.messages.length,0);
+ const long={...p.memory[0],text:p.memory[0].text+'甲'.repeat(200)};
+ s=p.create({memoryRecords:[long]});s=p.transition(s,'skill','release-review');s=p.transition(s,'memory','m1');
+ assert.equal(s.result.kind,'blocked');assert.match(s.result.text,/预算不足/);
+ assert.equal(s.context.length,0);assert.equal(s.memoryState.excluded[0].id,'m1');assert.equal(s.messages.length,0);
+});
+
+test('unauthorized records never enter packed groups, facts, rule receipts or visible rejected payload',()=>{
+ let s=p.create();s=p.transition(s,'skill','release-review');
+ for(const [id,reason] of [['m2','version_mismatch'],['m3','tenant_mismatch']]){
+  const rejected=p.transition(s,'memory',id);
+  assert.equal(rejected.phase,'memory');assert.equal(rejected.context.length,0);
+  assert.deepEqual(rejected.memoryState.rejected,[{id,reason}]);
+  assert(!JSON.stringify(rejected.memoryState).includes(p.memory.find(x=>x.id===id).text));
+  assert.equal(rejected.messages.length,0);
+ }
+});
+
+test('ACK loss restores the original authorized pack and mismatched context cannot authorize another write',()=>{
+ let s=untilDecision({fault:'lost-ack'});s=p.transition(s,'decision','continue');
+ s=p.transition(s,'approve','yes');s=p.transition(s,'step');
+ assert.equal(s.phase,'recover');const oldPack=JSON.parse(s.checkpoint.snapshot).contextPack;
+ assert.deepEqual(oldPack.groups,s.memoryState.groups);
+ const good=p.transition(s,'recover','retry');assert.deepEqual(good.runtime.contextPack,oldPack);
+ assert.equal(good.records.length,1);assert.deepEqual(good.records[0].sources,['m1','CI-17']);
+ const changed=JSON.parse(JSON.stringify(s));changed.memoryState.groups.find(g=>g.id==='m1').text='不同的已审批文本';
+ const blocked=p.transition(changed,'recover','retry');
+ assert.equal(blocked.result.kind,'blocked');assert.equal(blocked.records.length,1);assert.equal(blocked.attempts,1);
+});
+
+test('readback cannot pass when only the provenance changes even if the text matches',()=>{
+ let s=untilDecision({});s=p.transition(s,'decision','continue');s=p.transition(s,'approve','yes');
+ s=p.transition(s,'step');assert.equal(s.phase,'verify');
+ s.runtime.files['release-note.md'].sources=['D1','CI-17'];
+ s=p.transition(s,'step');assert.equal(s.result.kind,'failed');assert.match(s.result.text,/来源/);
+});
