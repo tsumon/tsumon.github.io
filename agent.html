@@ -763,6 +763,28 @@ persist(action_id, receipt)</pre><p>真实系统还需把幂等状态和副作�
 <details class="book-technical"><summary>深入看看：本次运行的原始来源</summary><pre id="trace-raw"></pre></details>
 </div></div>
   <!-- trace.fragment:end -->
+    <div class="book-lab" id="repeatability">
+      <header class="book-lab-header"><h3>同样过了 12 次，哪个版本更稳？</h3><p>四个任务各跑四次。先猜：如果每次都要成功，失败集中在一题和分散到四题，哪种更好？切换两份教学记录，看总分没变时图会怎么动。</p></header>
+      <div class="repeat-patterns eval-choice" role="group" aria-label="选择教学记录">
+        <button type="button" data-repeat-pattern="sticky" aria-pressed="true">总错同一题</button>
+        <button type="button" data-repeat-pattern="scattered" aria-pressed="false">每题偶尔错</button>
+      </div>
+      <div class="repeat-grid">
+        <table class="repeat-matrix"><caption>每格一次独立重置的教学试跑。点格子可改结果。</caption>
+          <thead><tr><th scope="col">期望行为</th><th scope="col">①</th><th scope="col">②</th><th scope="col">③</th><th scope="col">④</th></tr></thead>
+          <tbody id="repeat-rows"></tbody>
+        </table>
+        <div class="repeat-readout">
+          <p>单次通过 <strong id="repeat-single"></strong></p>
+          <label for="repeat-k">同一任务抽几次？ <output id="repeat-k-value" for="repeat-k">2 次</output></label>
+          <input type="range" id="repeat-k" min="1" max="4" step="1" value="2">
+          <div class="repeat-stat"><span>至少一次通过</span><b id="repeat-any"></b><i aria-hidden="true"><em id="repeat-any-bar"></em></i></div>
+          <div class="repeat-stat"><span>每次都通过</span><b id="repeat-all"></b><i aria-hidden="true"><em id="repeat-all-bar"></em></i></div>
+        </div>
+      </div>
+      <p class="lab-result" id="repeat-detail" aria-live="polite"></p>
+      <details class="book-technical"><summary>何时能挑一次成功，何时不能？</summary><p>起草摘要时，如果有可靠的验收器选出合格稿，多次里至少成功一次（pass@k）有用；同一项业务分次交给 Agent，每次都要交付，则看每次都成功（pass^k）。发通知、记账等动作不能因为数字好看就盲目重试。</p><p>本图只枚举每个任务已有四条记录中不放回选 k 条的所有组合，再给每题相同权重。它不是把总体单次通过率乘 k 遍，不预测线上成功率，也不会发起新的模型调用。</p></details>
+    </div>
     <div class="book-lab">
       <header class="book-lab-header"><h3>九道实际场景题：你会修哪一层？</h3><p>每个场景对应前面实际做过的交互和约束。选择要修的机制，立即查看因果解释。</p></header>
       <p id="recap-prompt" class="book-intro"></p>
@@ -849,6 +871,7 @@ persist(action_id, receipt)</pre><p>真实系统还需把幂等状态和副作�
 <script src="agent-route.js"></script>
 <script src="agent-queue.js"></script>
 <script src="agent-eval.js"></script>
+<script src="agent-repeatability.js"></script>
 <script src="agent-trace-model.js"></script>
 <script src="agent-trace.js"></script>
 <script src="agent-book-nav.js"></script>

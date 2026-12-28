@@ -356,6 +356,33 @@ def evaluation(page):
     expect(page.locator('#eval-rows [data-state=pass]')).to_have_count(10)
     expect(page.locator('#project-counts')).to_have_text('保存尝试 0 次 · 实际登记 0 份')
 
+def repeatability(page):
+    chapter(page, 'capstone')
+    lab = page.locator('#repeatability')
+    cells = lab.locator('tbody button')
+    expect(cells).to_have_count(16)
+    expect(lab.locator('#repeat-single')).to_have_text('12 / 16（75%）')
+    expect(lab.locator('#repeat-all')).to_have_text('75%')
+    lab.get_by_role('button', name='每题偶尔错').click()
+    expect(lab.locator('#repeat-any')).to_have_text('100%')
+    expect(lab.locator('#repeat-all')).to_have_text('50%')
+    slider = lab.get_by_role('slider')
+    slider.focus()
+    page.keyboard.press('End')
+    expect(slider).to_have_value('4')
+    expect(lab.locator('#repeat-all')).to_have_text('0%')
+    cells.first.focus()
+    page.keyboard.press('Space')
+    expect(cells.first).to_be_focused()
+    expect(cells.first).to_have_attribute('aria-pressed','true')
+    expect(lab.locator('#repeat-single')).to_have_text('13 / 16（81.3%）')
+    expect(lab.locator('#repeat-all')).to_have_text('25%')
+    expect(lab.locator('[data-repeat-pattern][aria-pressed=true]')).to_have_count(0)
+    lab.get_by_role('button', name='总错同一题').click()
+    expect(lab.locator('#repeat-single')).to_have_text('12 / 16（75%）')
+    expect(lab.locator('#repeat-detail')).to_contain_text('共 4 种同任务组合')
+    assert lab.evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+
 def trace_diagnosis(page):
     chapter(page,'capstone')
     page.locator('[data-eval-suite=full]').click()
@@ -662,7 +689,7 @@ def main():
                 page.locator('#themeBtn').click()
                 expect(page.locator('html')).to_have_attribute('data-theme','dark')
                 context.set_offline(True)
-            for verify in (intro,tool_contract,memory,retrieval,harness,retry_lab,sandbox_lab,trust_lab,durable_lab,stream_lab,mcp,skills,multi_agent,schedule_lab,resource_lab,evaluation,trace_diagnosis,recap,project_lab,advanced_navigation):
+            for verify in (intro,tool_contract,memory,retrieval,harness,retry_lab,sandbox_lab,trust_lab,durable_lab,stream_lab,mcp,skills,multi_agent,schedule_lab,resource_lab,evaluation,repeatability,trace_diagnosis,recap,project_lab,advanced_navigation):
                 verify(page)
                 print('PASS',verify.__name__,'mobile' if mobile else 'desktop',flush=True)
             assert not errors and not outside,(errors,outside)
