@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="agent-skills.css">
 <link rel="stylesheet" href="agent-multi.css">
 <link rel="stylesheet" href="agent-project.css">
+<link rel="stylesheet" href="agent-rollout.css">
 <link rel="stylesheet" href="agent-editorial.css">
 <link rel="stylesheet" href="agent-retry.css">
 <link rel="stylesheet" href="agent-schedule.css">
@@ -811,7 +812,7 @@ persist(action_id, receipt)</pre><p>真实系统还需把幂等状态和副作�
   <header class="chapter-header">
     <p class="chapter-kicker">13 / 组合实战</p>
     <h2>从一句需求到可验收的交付</h2>
-    <p class="book-intro">核对 v1 的规则和 CI，保存经批准的清单。用 Skill、Memory、MCP、Harness 完成任务，并验证权限与审批。</p>
+    <p class="book-intro">核对 v1 的规则和 CI，保存经批准的清单。用 Skill、Memory、MCP、Harness 完成任务，并验证权限与审批。最后<a href="#rollout-lab">切一次发布版本</a>，看看还在等审批的清单会怎样。</p>
   </header>
   <div class="book-lab">
     <header class="book-lab-header"><h3>让发布助手完成任务</h3><p>改变条件，逐步选择和执行，观察同一任务的真实本地状态。</p></header>
@@ -846,6 +847,27 @@ persist(action_id, receipt)</pre><p>真实系统还需把幂等状态和副作�
   </div>
   <p class="book-note">试对照：红灯、批准后仅可读、批准后版本改变都应阻断（零写入）；丢回执关闭幂等和内容异常即使已执行，也不能未经读回就算交付。以上全为本地合成数据及状态机模拟（Skill 激活、Memory 装包、Sandbox 策略、具体目标审批与 Harness 执行复用前章引擎。授权资料的实际原文与装包成本对应同一包，规则搜索、冻结草案和读回沿用其中的来源；这里只估算包内文字，不包含工具定义、消息包装或后续回执。MCP 组合层以小型独立协议状态机演示，工具适配至复用引擎的任务接口），不是真实 MCP 会话或模型内部思考；未连接任何外部服务。</p>
   <details class="book-technical"><summary>为什么仅靠模型写一句“已完成”不可靠？</summary><p>审批不是业务效果：批准只授予一次明确动作的权限。调用成功不是验收：保存回执可能丢失、内容可能不正确。恢复也不等于从程序中断行继续。本实验显式存储当前阶段、审批与业务 ID，用相同动作重试；只有实际状态达到断言才算成功。生产系统还需服务端持久唯一约束、授权验证、真实数据库事务等机制。</p></details>
+  <div class="book-lab" id="rollout-lab">
+    <header class="book-lab-header"><h3>上线以后：入口回退了，等审批的单子呢？</h3>
+      <p>清单 A 在 v1 等人签字。趁它没回来，你发布 v2，清单 B 用新格式存了草稿。现在只把入口切回 v1，哪张还能登记？</p></header>
+    <div class="roll-controls">
+      <label for="roll-route">审批回来，交给谁？<select id="roll-route"><option value="entry">跟随当前入口</option><option value="pinned">固定到任务启动版本</option></select></label>
+      <label for="roll-retire">停止接新单的版本<select id="roll-retire"><option value="drain">等在途单完成再下线</option><option value="cut">立即下线</option></select></label>
+    </div>
+    <figure class="roll-figure"><svg id="roll-diagram" role="img" aria-label="两张清单的版本投递轨迹"></svg>
+      <figcaption>A、B 是两张清单；线走到哪一轨，回执就投向哪个版本。✓ 已登记或已去重，× 此次未能登记。</figcaption></figure>
+    <div class="roll-player"><button id="roll-back" class="lab-button" type="button" aria-label="上一步">←</button>
+      <div><label for="roll-time">时间轴 <output id="roll-moment" for="roll-time">2/6 · 发布 v2</output></label>
+        <input type="range" id="roll-time" min="0" max="5" step="1" value="1"></div>
+      <button id="roll-next" class="lab-button is-primary" type="button">下一步 →</button></div>
+    <p id="roll-event"></p>
+    <p class="roll-counters">新单入口 <b id="roll-entry"></b><span>可接回执的执行器 <b id="roll-online"></b></span><span>已登记 <b id="roll-writes"></b></span></p>
+    <p id="roll-outcomes" class="lab-result" aria-live="polite"></p>
+    <details class="book-technical"><summary>为什么两种开关缺一不可？</summary>
+      <p>在这个例子里，v1 把编号放在草稿顶层，v2 把编号放进清单对象；两个读取器互不兼容。只保留旧执行器，回执可能投错地方；只记住版本却立即关机，回执找对了地方也没人处理。切流不改已经落盘的草稿，也不撤销已经登记的清单。</p>
+      <p>最后一步是<strong>显式补救</strong>，不是回退自动修好了数据：重新启动相应版本，按原清单编号重投；本地账本对同一编号只记一次。真实系统也能选择兼容读取或迁移检查点，需用存量样本验证，再淘汰旧版本。本实验不连接生产系统。延伸：<a href="https://docs.temporal.io/production-deployment/worker-deployments/kubernetes-controller">Temporal 如何保留仍有在途任务的版本</a>。</p>
+    </details>
+  </div>
 </section>
 <footer><a href="index.html#ch10">回到模型册</a><span>浏览器内模拟 · 无需 API</span><a href="agent-engine.js">查看源码</a></footer>
 </main>
@@ -867,6 +889,7 @@ persist(action_id, receipt)</pre><p>真实系统还需把幂等状态和副作�
 <script src="agent-durable.js"></script>
 <script src="agent-stream.js"></script>
 <script src="agent-project.js"></script>
+<script src="agent-rollout.js"></script>
 <script src="agent-intro.js"></script>
 <script src="agent-route.js"></script>
 <script src="agent-queue.js"></script>

@@ -1,0 +1,31 @@
+/* Two workers, two approvals, one reversible traffic switch. */
+#rollout-lab .roll-controls{display:flex;flex-wrap:wrap;gap:.7rem 1.5rem;margin:.8rem 0}
+#rollout-lab .roll-controls label{display:grid;gap:.3rem;font:600 .83rem var(--sans);color:var(--muted)}
+#rollout-lab .roll-controls select{font-size:.88rem;min-height:40px}
+#rollout-lab .roll-figure{margin:1rem 0 .65rem;padding:.35rem .6rem .6rem;background:var(--paper);border-block:1px solid var(--line)}
+#roll-diagram{display:block;width:100%;height:155px;overflow:visible}
+#roll-diagram text{font:600 12px var(--sans);fill:var(--ink)}
+#roll-diagram .roll-label{font:600 12px var(--mono)}
+#roll-diagram .roll-rail{stroke:var(--line);stroke-width:1.5;stroke-dasharray:4 4}
+#roll-diagram .roll-clock{stroke:var(--muted);stroke-dasharray:2 4}
+#roll-diagram .roll-tick{fill:var(--muted);font-size:11px}
+#roll-diagram .roll-now{fill:var(--pine);font-size:12px}
+#roll-diagram .roll-path{fill:none;stroke-width:2.6;stroke-linejoin:round}
+#roll-diagram .roll-path.roll-A{stroke:var(--pine)}
+#roll-diagram .roll-path.roll-B{stroke:var(--ink);stroke-dasharray:5 3}
+#roll-diagram .roll-origin{stroke:var(--ink);fill:var(--paper)}
+#roll-diagram .roll-letter{font:700 9px var(--mono)}
+#roll-diagram .roll-bad{fill:var(--fault)}
+#roll-diagram .roll-good{fill:var(--pine)}
+#roll-diagram .roll-symbol{fill:none;stroke:var(--paper);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#rollout-lab .roll-figure figcaption,#rollout-lab .roll-counters{font:13px/1.6 var(--sans);color:var(--muted)}
+#rollout-lab .roll-player{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:clamp(7px,2vw,17px)}
+#rollout-lab .roll-player label{display:flex;justify-content:space-between;gap:5px;font:600 12px var(--sans);color:var(--muted)}
+#rollout-lab .roll-player input{display:block;width:100%;margin:.4rem 0;accent-color:var(--pine)}
+#rollout-lab .roll-player button{min-height:40px}
+#rollout-lab .roll-player button:disabled{opacity:.5;cursor:default}
+#rollout-lab .roll-counters{display:flex;flex-wrap:wrap;gap:.4rem 1.4rem;margin:.35rem 0}
+#rollout-lab .roll-counters b{color:var(--ink);font:650 .85rem var(--mono)}
+#roll-event{margin:.65rem 0;font-size:.94rem}
+#rollout-lab #roll-outcomes{margin:.65rem 0}
+@media(max-width:600px){#rollout-lab .roll-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}#rollout-lab .roll-controls select{width:100%;font-size:.78rem}#rollout-lab .roll-figure{padding-inline:0}#rollout-lab .roll-player button{padding-inline:.6rem}}

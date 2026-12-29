@@ -660,6 +660,36 @@ def project_lab(page):
         expect(page.locator('#project-wire')).not_to_contain_text('"name": "save_draft",\n      "arguments"')
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
 
+def rollout_lab(page):
+    chapter(page,'project-lab')
+    get=lambda name:page.locator('#roll-'+name)
+    expect(get('entry')).to_have_text('v2')
+    expect(get('writes')).to_have_text('0 / 2')
+    get('next').click()
+    expect(get('outcomes')).to_contain_text('v2，读不懂 v1')
+    assert get('diagram').locator('.roll-bad').count()==1
+    get('back').click()
+    expect(get('outcomes')).to_contain_text('A 在 v1 等审批')
+    get('route').select_option('pinned')
+    get('next').click()
+    expect(get('writes')).to_have_text('1 / 2')
+    expect(get('online')).to_have_text('v2')
+    get('next').click(); get('next').click()
+    expect(get('entry')).to_have_text('v1')
+    expect(get('writes')).to_have_text('2 / 2')
+    get('retire').select_option('cut')
+    expect(get('writes')).to_have_text('0 / 2')
+    expect(get('outcomes')).to_contain_text('执行器已下线')
+    get('next').click()
+    expect(get('writes')).to_have_text('2 / 2')
+    expect(get('next')).to_be_disabled()
+    get('retire').select_option('drain')
+    expect(get('outcomes')).to_contain_text('重复回执不再写入')
+    get('time').focus();page.keyboard.press('Home')
+    expect(get('back')).to_be_disabled()
+    expect(get('writes')).to_have_text('0 / 1')
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+
 def advanced_navigation(page):
     # Advanced chapters must be directly reachable with the same sticky navigation
     # and cannot change a previously configured lesson's private state.
@@ -689,7 +719,7 @@ def main():
                 page.locator('#themeBtn').click()
                 expect(page.locator('html')).to_have_attribute('data-theme','dark')
                 context.set_offline(True)
-            for verify in (intro,tool_contract,memory,retrieval,harness,retry_lab,sandbox_lab,trust_lab,durable_lab,stream_lab,mcp,skills,multi_agent,schedule_lab,resource_lab,evaluation,repeatability,trace_diagnosis,recap,project_lab,advanced_navigation):
+            for verify in (intro,tool_contract,memory,retrieval,harness,retry_lab,sandbox_lab,trust_lab,durable_lab,stream_lab,mcp,skills,multi_agent,schedule_lab,resource_lab,evaluation,repeatability,trace_diagnosis,recap,project_lab,rollout_lab,advanced_navigation):
                 verify(page)
                 print('PASS',verify.__name__,'mobile' if mobile else 'desktop',flush=True)
             assert not errors and not outside,(errors,outside)
