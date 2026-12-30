@@ -52,3 +52,29 @@
 .repeat-stat i{grid-column:1/-1;height:6px;background:var(--line);border-radius:4px;overflow:hidden}
 .repeat-stat em{display:block;height:100%;background:var(--pine)}
 @media(max-width:700px){.repeat-grid{grid-template-columns:1fr}.repeat-matrix button{min-height:40px;min-width:36px}}
+
+/* A folded extension to the release-gate lab. Width = task count; hatching = failures. */
+#case-mix{scroll-margin-top:125px}
+#case-mix>summary{cursor:pointer;color:var(--ink);padding:4px;line-height:1.55}
+#case-mix>summary>span{margin-inline-start:.8em;font-size:.8em;color:var(--muted)}
+#case-mix .mix-body{max-width:45rem}
+#case-mix .mix-controls{display:flex;flex-wrap:wrap;align-items:start;gap:12px 30px}
+#case-mix .mix-controls label{display:block;flex:1 1 13rem;font-size:.88rem}
+#case-mix .mix-controls select,#case-mix .mix-controls input{display:block;width:100%;min-height:38px;max-width:20rem;color:var(--ink);background:var(--paper);accent-color:var(--pine)}
+#case-mix .mix-controls select{border:1px solid var(--path);border-radius:6px;padding:0 8px}
+#case-mix .mix-fair{display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer}
+#case-mix .mix-fair input{accent-color:var(--pine)}
+#case-mix figure{margin:12px 0;padding:12px 0;border-block:1px solid var(--line)}
+#case-mix figcaption,#case-mix .mix-key,#case-mix .mix-note{color:var(--muted);font-size:.83rem}
+#case-mix .mix-heading{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin:12px 0 3px}
+#case-mix .mix-heading b{font:700 1.1rem var(--mono);color:var(--ink)}
+#case-mix .mix-bar{display:flex;overflow:hidden;border-radius:4px;height:16px;border:1px solid var(--path)}
+#case-mix .mix-segment{display:flex;box-sizing:border-box;background:repeating-linear-gradient(135deg,transparent 0 4px,var(--path) 4px 5px)}
+#case-mix .mix-recovery{border-inline-start:2px solid var(--paper)}
+#case-mix .mix-routine i,#case-mix .mix-key span:first-child:before{background:var(--pine)}
+#case-mix .mix-recovery i,#case-mix .mix-key span:nth-child(2):before{background:#497780}
+:root[data-theme=dark] #case-mix .mix-recovery i,:root[data-theme=dark] #case-mix .mix-key span:nth-child(2):before{background:#88b5bb}
+#case-mix .mix-note{margin:4px 0 10px}
+#case-mix .mix-key{display:flex;gap:5px 15px;flex-wrap:wrap;margin:10px 0 0}
+#case-mix .mix-key span:not(:last-child):before{content:"";display:inline-block;width:.7em;height:.7em;margin-right:5px}
+@media(max-width:560px){#case-mix>summary>span{display:block;margin-left:1em}#case-mix .mix-controls{gap:6px}}

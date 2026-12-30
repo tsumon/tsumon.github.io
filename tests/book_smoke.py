@@ -690,6 +690,35 @@ def rollout_lab(page):
     expect(get('writes')).to_have_text('0 / 1')
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
 
+def case_mix(page):
+    lab = page.locator('#case-mix')
+    get = lambda key: page.locator('#mix-'+key)
+    assert not lab.evaluate('e=>e.open')
+    # Exact bookmark opens the optional exercise; normal reading stays uncluttered.
+    page.evaluate("location.hash='case-mix'")
+    expect(get('share')).to_be_visible()
+    expect(get('fold')).to_have_text('收起实验')
+    expect(get('rows')).to_contain_text('异常 96/160 通过')
+    expect(get('result')).to_contain_text('低 15 个百分点')
+    get('reference').focus(); page.keyboard.press('Space')
+    expect(get('rows')).to_contain_text('折算：常规 152/160 通过；异常 24/40 通过')
+    expect(get('result')).to_contain_text('高 6 个百分点')
+    get('share').focus(); page.keyboard.press('Home')
+    expect(get('share-value')).to_have_text('10%')
+    expect(get('result')).to_contain_text('高 6 个百分点')
+    get('reference').uncheck()
+    expect(get('rows')).to_contain_text('样本：常规 171/180 通过；异常 12/20 通过')
+    get('mode').select_option('weak')
+    expect(get('rows')).to_contain_text('89.5%')
+    get('reference').check()
+    expect(get('result')).to_contain_text('高 2 个百分点')
+    expect(get('result')).to_contain_text('异常恢复 −10 个百分点')
+    assert not lab.evaluate('e=>e.scrollWidth>e.clientWidth+1')
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+    lab.locator(':scope > summary').focus(); page.keyboard.press('Enter')
+    expect(get('share')).to_be_hidden()
+    expect(get('fold')).to_have_text('展开流量对照实验')
+
 def advanced_navigation(page):
     # Advanced chapters must be directly reachable with the same sticky navigation
     # and cannot change a previously configured lesson's private state.
@@ -719,7 +748,7 @@ def main():
                 page.locator('#themeBtn').click()
                 expect(page.locator('html')).to_have_attribute('data-theme','dark')
                 context.set_offline(True)
-            for verify in (intro,tool_contract,memory,retrieval,harness,retry_lab,sandbox_lab,trust_lab,durable_lab,stream_lab,mcp,skills,multi_agent,schedule_lab,resource_lab,evaluation,repeatability,trace_diagnosis,recap,project_lab,rollout_lab,advanced_navigation):
+            for verify in (intro,tool_contract,memory,retrieval,harness,retry_lab,sandbox_lab,trust_lab,durable_lab,stream_lab,mcp,skills,multi_agent,schedule_lab,resource_lab,evaluation,repeatability,case_mix,trace_diagnosis,recap,project_lab,rollout_lab,advanced_navigation):
                 verify(page)
                 print('PASS',verify.__name__,'mobile' if mobile else 'desktop',flush=True)
             assert not errors and not outside,(errors,outside)

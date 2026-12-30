@@ -786,6 +786,26 @@ persist(action_id, receipt)</pre><p>真实系统还需把幂等状态和副作�
       <p class="lab-result" id="repeat-detail" aria-live="polite"></p>
       <details class="book-technical"><summary>何时能挑一次成功，何时不能？</summary><p>起草摘要时，如果有可靠的验收器选出合格稿，多次里至少成功一次（pass@k）有用；同一项业务分次交给 Agent，每次都要交付，则看每次都成功（pass^k）。发通知、记账等动作不能因为数字好看就盲目重试。</p><p>本图只枚举每个任务已有四条记录中不放回选 k 条的所有组合，再给每题相同权重。它不是把总体单次通过率乘 k 遍，不预测线上成功率，也不会发起新的模型调用。</p></details>
     </div>
+    <details class="book-lab mix-lab" id="case-mix">
+      <summary><strong>加一道判断题：总分变了，先看模型还是流量？</strong><span id="mix-fold">展开流量对照实验</span></summary>
+      <div class="mix-body">
+        <p>发布助手接两种单：常规检查，或断线后恢复。旧版每十单有两单要恢复。拖动滑块只改变新版接单的比例：总分变了，每类任务的通过率也变了吗？</p>
+        <div class="mix-controls">
+          <label for="mix-mode">换一批教学样本 <select id="mix-mode"><option value="both">两类都变好</option><option value="weak">异常恢复变差</option></select></label>
+          <label for="mix-share">新版中异常恢复占 <output id="mix-share-value" for="mix-share">80%</output><input type="range" id="mix-share" min="10" max="90" step="10" value="80"></label>
+        </div>
+        <label class="mix-fair"><input type="checkbox" id="mix-reference"> 把两版都按旧版流量配比重算</label>
+        <figure aria-labelledby="mix-scale"><figcaption id="mix-scale">每条带子代表 200 个请求。</figcaption>
+          <div id="mix-rows"></div>
+          <p class="mix-key"><span>常规检查</span><span>异常恢复</span><span>斜线 = 未通过</span></p>
+        </figure>
+        <p id="mix-result" class="lab-result" aria-live="polite"></p>
+        <details class="book-technical"><summary>同配比不是重跑。两个数字各回答什么？</summary>
+          <p>原始总分回答“这批用户遇到的通过率是多少”；折算分回答“假如两版遇到同样比例的常规单、恢复单，会差多少”。折算沿用各分组的通过率，不会给新版补造观测。</p>
+          <p>切到“异常恢复变差”。即便同配比的总分仍然上涨，关键业务也可能退步。真实评测还应在相同留出任务上配对比较，报告每类的样本量和不确定性。本实验是人为设置的固定样本，不是线上模型成绩。</p>
+        </details>
+      </div>
+    </details>
     <div class="book-lab">
       <header class="book-lab-header"><h3>九道实际场景题：你会修哪一层？</h3><p>每个场景对应前面实际做过的交互和约束。选择要修的机制，立即查看因果解释。</p></header>
       <p id="recap-prompt" class="book-intro"></p>
@@ -895,6 +915,7 @@ persist(action_id, receipt)</pre><p>真实系统还需把幂等状态和副作�
 <script src="agent-queue.js"></script>
 <script src="agent-eval.js"></script>
 <script src="agent-repeatability.js"></script>
+<script src="agent-case-mix.js"></script>
 <script src="agent-trace-model.js"></script>
 <script src="agent-trace.js"></script>
 <script src="agent-book-nav.js"></script>
