@@ -182,8 +182,30 @@ messages += tool_result(call.id, receipt)</pre><p>工具结果是外部数据，
  <details class="ret-detail"><summary>教学模型与真实系统的差异</summary><p>这里是手工构造的二维单位向量，计算真实余弦值；旋转模拟查询表征的改变，并不是真实 embedding。先做阈值和 Top-K 召回，再以 0.6 × 余弦 + 0.4 × 查询标签匹配率进行可解释的示范重排。上下文使用本章真实的 packCorpus，按文本估算单位和候选优先级逐项装入。证据覆盖来自实际装包内容，不是生产 RAG 的准确率。</p></details>
 </div>
   <div class="book-note"><b>三个概念别混淆</b><div class="mem-concepts"><div><strong>Context / 上下文</strong><p>当前请求真正发送给模型的材料。可来自系统指令、历史、临时回执或记忆检索。</p></div><div><strong>Checkpoint / 检查点</strong><p>同一个执行线程的状态快照，记录进度和已完成动作；不是跨会话自动召回的知识。</p></div><div><strong>Store / 长期库</strong><p>跨线程存储，经授权和检索后才进入上下文；保存、召回和遗忘是不同操作。</p></div></div></div>
+  <details class="book-lab mc-lab" id="memory-clock">
+    <summary><strong>同一个周五，周六回看为什么会答得不一样？</strong><span id="clock-fold">展开值班表</span></summary>
+    <div class="mc-body">
+      <p>采购服务发布后，要把结果发给当日值班组。蓝组先值班；周二发出换班预告，周四收件箱里却又来了一份旧表。<b>周五应该发给谁？</b></p>
+      <div class="mc-controls">
+        <label for="clock-target">问哪一天值班？ <output for="clock-target" id="clock-target-day">周五</output><input id="clock-target" type="range" min="1" max="6" value="5" step="1"></label>
+        <label for="clock-known">看到哪天的收件？ <output for="clock-known" id="clock-known-day">周五</output><input id="clock-known" type="range" min="0" max="6" value="5" step="1"></label>
+      </div>
+      <div class="mc-compare" aria-label="两种记忆读法">
+        <div><small>只读最后收到的一条</small><b id="clock-naive"></b><span id="clock-naive-src"></span></div>
+        <div><small>按生效日与更正来读</small><b id="clock-answer"></b><span id="clock-answer-src"></span></div>
+      </div>
+      <p class="lab-result" id="clock-why" aria-live="polite"></p>
+      <figure aria-labelledby="clock-caption"><figcaption id="clock-caption"><b>已知的收件</b>　○ 收到日　◇ 生效日</figcaption>
+        <div class="mc-axis" aria-hidden="true"><span></span><div class="mc-days"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div></div>
+        <ol id="clock-rows"></ol>
+      </figure>
+      <p class="mc-challenge">试一遍：保持问周五，只把收件截止日从周五拨到周六。谁变了：所问的那天，还是你掌握的证据？</p>
+      <button class="lab-button" type="button" id="clock-friday">回到周五当场</button>
+      <details class="book-technical"><summary>为什么不直接覆盖旧记忆？</summary><p>值班表有两种时间：安排从哪天生效，以及系统何时才知道它。收到同版副本，不新增事实；收到换班更正，只替换那条预告，不抹掉当时的收件记录。这样既能回答“现在回看当时归谁”，也能还原“当时为什么那么答”。</p><p>这是同一来源、同一周值班表的本地教学回放，不会真的发通知。若两个同等可信的来源互相冲突，不能拿最新入库的一条当裁判。</p></details>
+    </div>
+  </details>
   <div class="book-technical"><h3>预算不是越大越好</h3><p class="mem-formula">输入预算 ≥ 固定规则 + 当前问题 + 被选中的历史 / 摘要 / 记忆 + 工具定义</p><p>真实请求还受上下文窗口限制，留出输出和运行开销。这里让装包算法从输入预算中先扣除固定规则和问题，其余才有资格进入。摘要省空间但会失去细节；检索按相关性召回但可能漏掉必要证据或带入过期资料；校验结果最好保留来源。不要把旧历史当成已验证事实，也不要把计划草稿自动变成已记住的长期知识。</p></div>
-  <div class="two-col"><div><h4>最近历史更合适</h4><p>短对话或局部追问；实现简单，忠实保留原话和次序。长任务要主动管理窗口。</p></div><div><h4>摘要与长期检索更合适</h4><p>长流程、跨会话复用；需要写入策略、版本与删除机制。摘要不是原文，记忆命中也不等于事实已核实。</p></div></div>
+  <div class="two-col"><div><h4>最近历史更合适</h4><p>短对话或局部追问；实现简单，忠实保留原话和次序。长任务要主动管理窗口。</p></div><div><h4>摘要与长期检索更合适</h4><p>长流程、跨会话复用；需要写入策略、版本与删除机制。摘要不是原文，记忆命中也不等于事实已核实。试试<a href="#memory-clock">回到当时的收件箱</a>。</p></div></div>
   <p class="book-transition">有了工具和信息，接下来还要决定先做什么、何时改路。</p>
 </section>
 
@@ -899,6 +921,7 @@ persist(action_id, receipt)</pre><p>真实系统还需把幂等状态和副作�
 <script src="agent-foundations.js"></script>
 <script src="agent-memory.js"></script>
 <script src="agent-retrieval.js"></script>
+<script src="agent-memory-clock.js"></script>
 <script src="agent-mcp.js"></script>
 <script src="agent-skills.js"></script>
 <script src="agent-multi.js"></script>

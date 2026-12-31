@@ -51,6 +51,8 @@ GitHub Pages 根目录是模型页 [`index.html`](index.html)。顶栏已按工�
 
 通过可操作实验观察实际状态：编辑调用参数、调整检索与上下文预算、拖动重试概率和并行调度成本、选择权限与故障时刻、从检查点恢复并重连事件流、用同一批合成任务对比路由和有限队列。真实评测门禁可以打开本次运行的跨引擎 Trace；组合实战要求证据、审批、实际写入和读回一致才算交付。[重复试跑对照实验](https://tsumon.github.io/agent.html#repeatability)用同一单次通过率的两份记录，展示「多次里有一次成功」和「每次都成功」为什么不同。[版本切换实验](https://tsumon.github.io/agent.html#rollout-lab)让两张不同版本的审批单跨过一次发布和回退：改回执路由与下线时机，观察哪些草稿能读回、哪些必须补救。
 
+[记忆的两只钟](https://tsumon.github.io/agent.html#memory-clock)：同一张值班表，分别改变所问日期和收件截止日，分清重复投递、提前预告和事后更正。
+
 [流量配比对照实验](https://tsumon.github.io/agent.html#case-mix)：两类任务各自进步，总通过率为什么反而下降？先改变流量，再按同一把尺重算。
 
 所有实验均为本地确定性或固定种子模拟，不调用模型 API、不连接真实外部服务，不代表生产模型性能或真实厂商价格。完整代码、消息与事件记录按需展开；也可进入[深入工作台](agent-workbench.html#lab)查看 Harness 执行细节。

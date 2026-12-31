@@ -719,6 +719,35 @@ def case_mix(page):
     expect(get('share')).to_be_hidden()
     expect(get('fold')).to_have_text('展开流量对照实验')
 
+def memory_clock(page):
+    chapter(page,'memory')
+    lab=page.locator('#memory-clock'); get=lambda name:lab.locator('#clock-'+name)
+    expect(get('known')).to_be_hidden()
+    page.evaluate("location.hash='memory-clock'")
+    expect(get('known')).to_be_visible()
+    expect(get('answer')).to_have_text('橙组')
+    expect(get('naive')).to_have_text('蓝组')
+    expect(get('rows').locator('li')).to_have_count(3)
+    expect(get('rows')).not_to_contain_text('交接更正')
+    get('known').focus(); page.keyboard.press('ArrowLeft')
+    expect(get('why')).to_contain_text('当时已知的排班')
+    expect(get('answer')).to_have_text('橙组')
+    get('known').focus(); page.keyboard.press('End')
+    expect(get('target-day')).to_have_text('周五')
+    expect(get('answer')).to_have_text('蓝组')
+    expect(get('rows').locator('[data-status="superseded"]')).to_contain_text('换班预告')
+    expect(get('why')).to_contain_text('周五当时')
+    get('target').focus(); page.keyboard.press('End')
+    expect(get('answer-src')).to_contain_text('交接更正')
+    get('known').focus(); page.keyboard.press('Home')
+    expect(get('answer')).to_have_text('不知道')
+    expect(get('rows')).to_contain_text('收件箱为空')
+    get('friday').click()
+    expect(get('answer')).to_have_text('橙组')
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+    lab.locator(':scope > summary').focus(); page.keyboard.press('Enter')
+    expect(get('known')).to_be_hidden()
+
 def advanced_navigation(page):
     # Advanced chapters must be directly reachable with the same sticky navigation
     # and cannot change a previously configured lesson's private state.
@@ -748,7 +777,7 @@ def main():
                 page.locator('#themeBtn').click()
                 expect(page.locator('html')).to_have_attribute('data-theme','dark')
                 context.set_offline(True)
-            for verify in (intro,tool_contract,memory,retrieval,harness,retry_lab,sandbox_lab,trust_lab,durable_lab,stream_lab,mcp,skills,multi_agent,schedule_lab,resource_lab,evaluation,repeatability,case_mix,trace_diagnosis,recap,project_lab,rollout_lab,advanced_navigation):
+            for verify in (intro,tool_contract,memory,retrieval,memory_clock,harness,retry_lab,sandbox_lab,trust_lab,durable_lab,stream_lab,mcp,skills,multi_agent,schedule_lab,resource_lab,evaluation,repeatability,case_mix,trace_diagnosis,recap,project_lab,rollout_lab,advanced_navigation):
                 verify(page)
                 print('PASS',verify.__name__,'mobile' if mobile else 'desktop',flush=True)
             assert not errors and not outside,(errors,outside)
