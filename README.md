@@ -53,6 +53,8 @@ GitHub Pages 根目录是模型页 [`index.html`](index.html)。顶栏已按工�
 
 [记忆的两只钟](https://tsumon.github.io/agent.html#memory-clock)：同一张值班表，分别改变所问日期和收件截止日，分清重复投递、提前预告和事后更正。
 
+[工具目录更新实验](https://tsumon.github.io/agent.html#mcp-catalog-lab)：模拟两条 MCP 连接，观察通知、刷新失败、旧计划拦截和重新校验后的实际执行。
+
 [流量配比对照实验](https://tsumon.github.io/agent.html#case-mix)：两类任务各自进步，总通过率为什么反而下降？先改变流量，再按同一把尺重算。
 
 所有实验均为本地确定性或固定种子模拟，不调用模型 API、不连接真实外部服务，不代表生产模型性能或真实厂商价格。完整代码、消息与事件记录按需展开；也可进入[深入工作台](agent-workbench.html#lab)查看 Harness 执行细节。

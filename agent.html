@@ -588,6 +588,34 @@ persist(action_id, receipt)</pre><p>真实系统还需把幂等状态和副作�
     <p>初始化通过 <code>initialize</code> 协商版本与能力，客户端发无 ID 的 <code>notifications/initialized</code> 确认。随后 <code>tools/list</code> 返回工具及输入 schema，<code>tools/call</code> 使用服务器内的工具名。相同 request ID 在不同连接可独立使用。工具执行错误可在结果中用 <code>isError</code> 表示，协议级错误是另一类 JSON-RPC 错误，而客户端超时意味着没有收到响应，不能直接推断副作用是否发生。</p>
     <p>工具负责可调用操作；资源负责供客户端读取的上下文；提示模板供客户端选择使用。三类服务器能力不一定都有。本例只实现工具能力。</p>
   </details>
+  <details id="mcp-catalog-lab" class="book-lab catalog-lab">
+    <summary class="book-lab-header"><h3>工具升级后，怎么还在用旧接口？</h3><p>同一个 search 工具，三份契约可能不一样。亲手让服务器升级，看看通知、目录刷新和重新规划分别改变什么。</p></summary>
+    <div class="lab-controls catalog-controls">
+      <label for="catalog-selected">当前连接</label>
+      <select id="catalog-selected"><option value="docs">docs · 文档</option><option value="repo">repo · 仓库</option></select>
+      <button type="button" class="lab-button" id="catalog-reset">复位</button>
+      <button type="button" class="lab-button is-primary" id="catalog-upgrade">服务器升级到 v2</button>
+    </div>
+    <div class="catalog-line" aria-label="服务端、快照、计划三份契约对比">
+      <div class="catalog-card" id="catalog-live-card"><small>① 服务端真实契约</small><strong id="catalog-live">v1</strong><span id="catalog-server-name">文档服务器</span><code id="catalog-live-params">keyword</code></div>
+      <div class="catalog-card" id="catalog-snapshot-card"><small>② 客户端目录快照</small><strong id="catalog-snapshot">v1</strong><span id="catalog-fresh">未标过期</span><code id="catalog-snapshot-params">keyword</code></div>
+      <div class="catalog-card" id="catalog-plan-card"><small>③ 待执行的请求</small><strong id="catalog-plan">v1</strong><span id="catalog-plan-state">匹配快照</span><code id="catalog-plan-params"></code></div>
+    </div>
+    <p class="catalog-note" id="catalog-other">代码服务器 · 真值 v1 · 快照 v1 · 执行 0 次</p>
+    <div class="catalog-actions">
+      <button type="button" class="lab-button" id="catalog-notice">接收变更通知</button>
+      <button type="button" class="lab-button" id="catalog-refresh">刷新目录</button>
+      <button type="button" class="lab-button" id="catalog-replan">重新规划参数</button>
+      <button type="button" id="catalog-call" class="lab-button is-primary">调用 search</button>
+      <label class="catalog-check"><input type="checkbox" id="catalog-fail"> 模拟本连接刷新超时</label>
+    </div>
+    <div class="lab-result catalog-result">
+      <span class="mcp-event-label" id="catalog-wire">宿主本地状态</span>
+      <p id="catalog-result" aria-live="polite"></p><strong id="catalog-receipt">没有新搜索结果</strong><span id="catalog-counts"></span>
+    </div>
+    <p class="book-note"><strong>动手预测：</strong>升级后先直接调用，观察“请求已发”与“实际执行”是否一样。收通知后打开超时再刷新，最后关闭超时、成功刷新、重新规划后再调用。切换到仓库连接，看看它的目录有没有一起变。</p>
+    <details class="book-technical"><summary>深入看看：目录通知和版本的真实含义</summary><p>这里按 <a href="https://modelcontextprotocol.io/specification/2025-11-25/server/tools">MCP 工具规范（2025-11-25）</a> 的已初始化、宣告 listChanged 能力的连接模拟。通知 <code>notifications/tools/list_changed</code> 不包含新的工具 schema；宿主可将该连接缓存标为过期，再用 <code>tools/list</code> 获取新目录。界面上的 v1/v2 是为教学增加的版本标记，不是 MCP 标准字段。宿主决定何时刷新、如何处理失败和旧计划，服务器仍独立校验输入。重复通知不触发工具执行；真正的业务写入还需审批、幂等及回执核对。本实验只在本地演算两条独立的只读连接，不连接真实 MCP 服务，也不调用模型。</p></details>
+  </details>
   <p class="book-transition">能调用工具不代表会完成专业任务，还需要可复用的工作指引。</p>
 </section>
 
@@ -923,6 +951,7 @@ persist(action_id, receipt)</pre><p>真实系统还需把幂等状态和副作�
 <script src="agent-retrieval.js"></script>
 <script src="agent-memory-clock.js"></script>
 <script src="agent-mcp.js"></script>
+<script src="agent-mcp-catalog.js"></script>
 <script src="agent-skills.js"></script>
 <script src="agent-multi.js"></script>
 <script src="agent-schedule.js"></script>
